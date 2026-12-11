@@ -15,11 +15,23 @@ Göğüs röntgenlerini **normal** ve **zatürre** olarak sınıflandıran, kara
 
 Kaggle: [Chest X-Ray Images (Pneumonia)](https://www.kaggle.com/datasets/paultimothymooney/chest-xray-pneumonia)
 
-- Yaklaşık 5.900 görüntü, yaklaşık 1,2 GB
-- Sınıflar: NORMAL, PNEUMONIA
+- 5.856 görüntü (~1,2 GB), sınıflar: NORMAL, PNEUMONIA
 - Veri ve model dosyaları bu depoya **yüklenmez**, Google Drive'da tutulur.
 
-> Kesin görüntü sayıları veri indirildikten sonra buraya yazılacak.
+| Orijinal klasör | Normal | Zatürre | Toplam |
+|---|---|---|---|
+| train | 1.341 | 3.875 | 5.216 |
+| val | 8 | 8 | 16 |
+| test | 234 | 390 | 624 |
+| **Toplam** | **1.583** | **4.273** | **5.856** |
+
+Hazır `val` klasörü (16 görüntü) çok küçük olduğu için orijinal train + val birleştirilip **hasta numarasına göre** yeniden bölündü (`data.py`, seed 42). Aynı hastanın görüntüleri yalnızca bir tarafta yer alır. Test klasörüne dokunulmadı.
+
+| Kullanılan bölünme | Normal | Zatürre | Toplam | Hasta |
+|---|---|---|---|---|
+| Eğitim | 1.146 | 3.296 | 4.442 | 2.431 |
+| Doğrulama | 203 | 587 | 790 | 430 |
+| Test | 234 | 390 | 624 | 427 |
 
 ## Yöntem
 
