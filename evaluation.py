@@ -45,10 +45,27 @@ def predict_all(model, loader, device):
     return np.array(y_true), np.array(y_prob)
 
 
+def find_best_threshold(model, val_loader, device):
+    """
+    DOĞRULAMA setinde PNEUMONIA F1'ini en yükselten eşiği bulur.
+    Bulunan eşik test setinde evaluate_model(..., threshold=esik) ile kullanılır.
+    (Eşik asla test setinde seçilmez.)
+    """
+    y_true, y_prob = predict_all(model, val_loader, device)
+    best_t, best_f1 = 0.5, -1.0
+    for t in np.arange(0.05, 0.96, 0.01):
+        f1 = f1_score(y_true, (y_prob >= t).astype(int), pos_label=1, zero_division=0)
+        if f1 > best_f1:
+            best_t, best_f1 = float(t), f1
+    print(f"En iyi eşik (doğrulama): {best_t:.2f}  F1 = {best_f1:.4f}")
+    return best_t
+
+
 def evaluate_model(model, loader, device, model_name="model",
-                   threshold=0.5, save_dir="results"):
+                   threshold=0.5, save_dir="results", train_time_min=None):
     """
     Tek çağrıda tüm metrikleri hesaplar, grafikleri kaydeder.
+    train_time_min: Beyza'nın bildirdiği eğitim süresi (dakika), tabloya eklenir.
     Dönüş: metrik sözlüğü (deney günlüğü / karşılaştırma tablosu için).
     """
     os.makedirs(save_dir, exist_ok=True)
@@ -63,6 +80,8 @@ def evaluate_model(model, loader, device, model_name="model",
         "recall": recall_score(y_true, y_pred, pos_label=1, zero_division=0),
         "f1": f1_score(y_true, y_pred, pos_label=1, zero_division=0),
         "roc_auc": roc_auc_score(y_true, y_prob),
+        "threshold": threshold,
+        "train_time_min": train_time_min,
     }
 
     # Karışıklık matrisi
@@ -95,8 +114,8 @@ def evaluate_model(model, loader, device, model_name="model",
 
     print(f"\n{model_name}")
     for k, v in metrics.items():
-        if k != "model":
-            print(f"  {k:10s}: {v:.4f}")
+        if k != "model" and v is not None:
+            print(f"  {k:14s}: {v:.4f}")
     return metrics
 
 
@@ -114,6 +133,8 @@ def compare_models(metrics_list, save_path="results/comparison.csv"):
 #
 # device = "cuda" if torch.cuda.is_available() else "cpu"
 # model = ...  # Beyza'nın baseline modeli, ağırlıkları yüklenmiş
-# m = evaluate_model(model, test_loader, device, model_name="baseline_cnn")
+# t = find_best_threshold(model, val_loader, device)   # eşik doğrulamada seçilir
+# m = evaluate_model(model, test_loader, device, model_name="baseline_cnn",
+#                    threshold=t, train_time_min=42)
 # table = compare_models([m])
 # ---------------------------------------------------------------
