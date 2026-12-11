@@ -156,9 +156,32 @@ def train_model(arch, data_dir, split, device, *, run_name=None, model=None, pre
         "weights": save_path, "notes": notes,
     }
     log_experiment(summary, drive_dir)
+    # Epoch geçmişi: grafikler için; ayrıca "bu eğitim tamamlandı" işaretidir (bkz. is_trained)
+    hist_path = history_path(run_name, drive_dir)
+    os.makedirs(os.path.dirname(hist_path), exist_ok=True)
+    history.to_csv(hist_path, index=False)
     print(f"\nEn iyi epoch {best_epoch}: val F1 {summary['val_f1']} | AUC {summary['val_auc']} | "
           f"süre {summary['train_time_min']} dk\nAğırlıklar: {save_path}")
     return model, history, summary
+
+
+def history_path(run_name, drive_dir=None):
+    return os.path.join(drive_dir or data.DRIVE_DIR, "results", run_name, "history.csv")
+
+
+def is_trained(run_name, drive_dir=None):
+    """Eğitim SONUNA kadar tamamlandı mı? (.pth eğitim sırasında da yazıldığı için ona bakılmaz;
+    Colab oturumu yarıda koparsa model 'bitmemiş' sayılır ve yeniden eğitilir.)"""
+    return os.path.exists(history_path(run_name, drive_dir))
+
+
+def latest_results(run_names, drive_dir=None):
+    """Deney günlüğünden her deneyin SON kaydı (doğrulama metrikleri, süre)."""
+    log = pd.read_csv(os.path.join(drive_dir or data.DRIVE_DIR, LOG_FILE))
+    log = log[log["run_name"].isin(run_names)].drop_duplicates("run_name", keep="last")
+    cols = ["run_name", "best_epoch", "epochs_run", "val_acc", "val_f1", "val_recall", "val_auc",
+            "train_time_min"]
+    return log.set_index("run_name").reindex([r for r in run_names if r in set(log["run_name"])])[cols[1:]]
 
 
 def log_experiment(summary, drive_dir=None):
