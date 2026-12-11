@@ -39,6 +39,11 @@ pneumonia-detection-cxr/
 │   ├── 03_transfer.ipynb
 │   ├── 04_gradcam.ipynb
 │   └── 05_demo.ipynb
+├── models.py          # ortak model tanımları ve yükleme (herkes bunu kullanır)
+├── class_balance.py   # sınıf ağırlıklı kayıp fonksiyonu
+├── evaluation.py      # metrikler, eşik seçimi, karşılaştırma tablosu
+├── gradcam.py         # Grad-CAM ve hata analizi görseli
+├── demo.py            # Gradio arayüzü
 ├── README.md
 ├── requirements.txt
 └── .gitignore
