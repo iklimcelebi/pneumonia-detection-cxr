@@ -39,6 +39,7 @@ pneumonia-detection-cxr/
 │   ├── 03_transfer.ipynb
 │   ├── 04_gradcam.ipynb
 │   └── 05_demo.ipynb
+├── data.py            # veri indirme, hasta bazlı bölünme, ön işleme (herkes bunu kullanır)
 ├── models.py          # ortak model tanımları ve yükleme (herkes bunu kullanır)
 ├── class_balance.py   # sınıf ağırlıklı kayıp fonksiyonu
 ├── evaluation.py      # metrikler, eşik seçimi, karşılaştırma tablosu
