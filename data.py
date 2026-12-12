@@ -6,8 +6,9 @@ train / val / test bölünmesini kullanır.
 
 Akış:
 1. download_dataset(): Kaggle'dan zip'i Drive'a indirir (yalnızca bir kez, ~1,2 GB).
-2. prepare_data():     Zip'i Colab'ın yerel diskine açar (her oturumda ~30 sn).
-                       Drive binlerce küçük dosyayı çok yavaş okuduğu için eğitim yerel diskten yapılır.
+2. prepare_data():     Veriyi Colab'ın yerel diskine açar. Drive binlerce küçük dosyayı çok yavaş
+                       okuduğu için eğitim yerel diskten yapılır. Varsayılan olarak en uzun kenarı
+                       512 piksele küçültülmüş kopyalar kullanılır (eğitimi birkaç kat hızlandırır).
 3. load_split():       Drive'daki split.csv'yi okur; yoksa oluşturup kaydeder.
 4. get_datasets():     Eğitim ve doğrulama veri setleri. Test için get_test_dataset().
 
@@ -24,8 +25,10 @@ Sınıf sırası: 0 = NORMAL, 1 = PNEUMONIA
 import os
 import random
 import re
+import shutil
 import subprocess
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -42,6 +45,8 @@ DRIVE_DIR = "/content/drive/MyDrive/pneumonia"   # ortak Drive klasörü
 KAGGLE_DATASET = "paultimothymooney/chest-xray-pneumonia"
 ZIP_NAME = "chest-xray-pneumonia.zip"
 LOCAL_ROOT = "/content/data"                     # zip'in açıldığı yerel disk
+CACHE_MAX_SIDE = 512                             # küçültülmüş kopya: en uzun kenar (piksel)
+CACHE_ZIP_NAME = f"chest-xray-{CACHE_MAX_SIDE}.zip"
 SPLIT_FILE = "split.csv"
 IMG_EXTS = {".jpeg", ".jpg", ".png"}
 SEED = 42
@@ -90,15 +95,70 @@ def find_data_dir(root):
     return min(candidates, key=lambda p: len(p.parts))
 
 
-def prepare_data(drive_dir=DRIVE_DIR, local_root=LOCAL_ROOT):
-    """Zip'i yerel diske açar (oturumda bir kez) ve veri klasörünü döndürür."""
-    if not os.path.exists(local_root):
-        print("Zip açılıyor...")
-        with zipfile.ZipFile(os.path.join(drive_dir, ZIP_NAME)) as z:
-            z.extractall(local_root)
-    data_dir = find_data_dir(local_root)
-    print("Veri klasörü:", data_dir)
+def prepare_data(drive_dir=DRIVE_DIR, local_root=LOCAL_ROOT, cache=True):
+    """Veriyi Colab'ın yerel diskine hazırlar ve train/val/test'i içeren klasörü döndürür.
+
+    cache=True (eğitim, Grad-CAM, demo): görüntülerin en uzun kenarı CACHE_MAX_SIDE piksele
+        küçültülmüş kopyaları kullanılır. Orijinaller 1000-2000 piksel; her epoch'ta yeniden
+        açılıp küçültülmeleri eğitimin asıl darboğazıydı. Modeller zaten 224 piksel gördüğü için
+        sonuç değişmez. Küçültülmüş kopya ilk seferde üretilip Drive'a zip olarak kaydedilir
+        (~3 dk), sonraki oturumlarda yalnızca açılır.
+    cache=False (veri analizi): orijinal görüntüler.
+    Dosya adları ve klasör yapısı aynı kalır; split.csv her iki durumda da geçerlidir."""
+    if not cache:
+        if not os.path.exists(local_root):
+            print("Zip açılıyor...")
+            with zipfile.ZipFile(os.path.join(drive_dir, ZIP_NAME)) as z:
+                z.extractall(local_root)
+        data_dir = find_data_dir(local_root)
+        print("Veri klasörü (orijinal):", data_dir)
+        return data_dir
+
+    cache_root = f"{local_root}_{CACHE_MAX_SIDE}"
+    cache_zip = os.path.join(drive_dir, CACHE_ZIP_NAME)
+    if not os.path.exists(cache_root):
+        tmp = cache_root + "_tmp"                 # yarıda kalırsa bitmiş sayılmasın
+        shutil.rmtree(tmp, ignore_errors=True)
+        if os.path.exists(cache_zip):
+            print("Küçültülmüş veri Drive'dan açılıyor...")
+            with zipfile.ZipFile(cache_zip) as z:
+                z.extractall(tmp)
+        else:
+            src = prepare_data(drive_dir, local_root, cache=False)
+            build_cache(src, Path(tmp) / "chest_xray")
+            print("Drive'a kaydediliyor (sonraki oturumlar için)...")
+            local_zip = shutil.make_archive(tmp + "_zip", "zip", root_dir=tmp)
+            shutil.copy(local_zip, cache_zip + ".part")
+            os.replace(cache_zip + ".part", cache_zip)
+            os.remove(local_zip)
+        os.rename(tmp, cache_root)
+    data_dir = find_data_dir(cache_root)
+    print(f"Veri klasörü (en uzun kenar {CACHE_MAX_SIDE} px):", data_dir)
     return data_dir
+
+
+def _shrink(src, dst, max_side):
+    with Image.open(src) as im:
+        im.draft(im.mode, (max_side, max_side))  # JPEG'i doğrudan küçük çözer (çok daha hızlı)
+        if im.mode not in ("L", "RGB"):
+            im = im.convert("RGB")
+        im.thumbnail((max_side, max_side), Image.LANCZOS)   # en-boy oranı korunur, yalnızca küçültür
+        im.save(dst, "JPEG", quality=95)
+
+
+def build_cache(src_dir, dst_dir, max_side=CACHE_MAX_SIDE):
+    """src_dir'deki tüm görüntülerin küçültülmüş kopyalarını aynı klasör yapısıyla dst_dir'e yazar."""
+    src_dir, dst_dir = Path(src_dir), Path(dst_dir)
+    jobs = []
+    for split in ["train", "val", "test"]:
+        for cls in CLASS_NAMES:
+            (dst_dir / split / cls).mkdir(parents=True, exist_ok=True)
+            for p in (src_dir / split / cls).iterdir():
+                if p.suffix.lower() in IMG_EXTS:
+                    jobs.append((p, dst_dir / split / cls / p.name))
+    print(f"{len(jobs)} görüntü {max_side} piksele küçültülüyor (yalnızca ilk sefer, ~3 dk)...")
+    with ThreadPoolExecutor(max_workers=(os.cpu_count() or 2) * 2) as ex:
+        list(ex.map(lambda j: _shrink(j[0], j[1], max_side), jobs))
 
 
 # ----------------------------------------------------------------------------
