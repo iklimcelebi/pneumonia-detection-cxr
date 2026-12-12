@@ -148,6 +148,7 @@ def train_model(arch, data_dir, split, device, *, run_name=None, model=None, pre
         "run_name": run_name, "arch": arch, "pretrained": pretrained,
         "augment": augment, "class_weights": use_class_weights,
         "lr": lr, "weight_decay": weight_decay, "batch_size": batch_size,
+        "max_epochs": epochs, "patience": patience,
         "epochs_run": len(history), "best_epoch": best_epoch, "seed": seed,
         "val_loss": round(float(best["val_loss"]), 4), "val_acc": round(float(best["val_acc"]), 4),
         "val_f1": round(float(best["val_f1"]), 4), "val_recall": round(float(best["val_recall"]), 4),
@@ -169,10 +170,45 @@ def history_path(run_name, drive_dir=None):
     return os.path.join(drive_dir or data.DRIVE_DIR, "results", run_name, "history.csv")
 
 
-def is_trained(run_name, drive_dir=None):
-    """Eğitim SONUNA kadar tamamlandı mı? (.pth eğitim sırasında da yazıldığı için ona bakılmaz;
-    Colab oturumu yarıda koparsa model 'bitmemiş' sayılır ve yeniden eğitilir.)"""
-    return os.path.exists(history_path(run_name, drive_dir))
+# train_model argüman adı -> deney günlüğündeki sütun adı
+_SETTING_COLUMNS = {"pretrained": "pretrained", "augment": "augment", "use_class_weights": "class_weights",
+                    "lr": "lr", "weight_decay": "weight_decay", "batch_size": "batch_size",
+                    "epochs": "max_epochs", "patience": "patience", "seed": "seed"}
+
+
+def _same(a, b):
+    try:
+        return float(a) == float(b)
+    except (TypeError, ValueError):
+        return str(a) == str(b)
+
+
+def is_trained(run_name, drive_dir=None, **settings):
+    """Eğitim SONUNA kadar ve (verildiyse) AYNI ayarlarla tamamlandı mı?
+    - .pth eğitim sırasında da yazıldığı için ona bakılmaz; Colab yarıda koparsa model
+      'bitmemiş' sayılır ve yeniden eğitilir.
+    - settings: train_model argümanları (ör. lr=1e-4, patience=6). Son kayıttaki ayarlardan
+      biri farklıysa model eski ayarlarla eğitilmiş sayılır ve yeniden eğitilir."""
+    if not os.path.exists(history_path(run_name, drive_dir)):
+        return False
+    if not settings:
+        return True
+    log_path = os.path.join(drive_dir or data.DRIVE_DIR, LOG_FILE)
+    if not os.path.exists(log_path):
+        return False
+    log = pd.read_csv(log_path)
+    rows = log[log["run_name"] == run_name]
+    if rows.empty:
+        return False
+    last = rows.iloc[-1]
+    for arg, value in settings.items():
+        col = _SETTING_COLUMNS.get(arg)
+        if col is None:
+            continue
+        if col not in last or pd.isna(last[col]) or not _same(last[col], value):
+            print(f"{run_name}: '{arg}' ayarı değişmiş ({last.get(col)} -> {value}), yeniden eğitilecek.")
+            return False
+    return True
 
 
 def latest_results(run_names, drive_dir=None):
@@ -188,6 +224,13 @@ def log_experiment(summary, drive_dir=None):
     """Deney günlüğüne (experiment_log.csv) bir satır ekler. Rapordaki tablolar buradan çıkar."""
     path = os.path.join(drive_dir or data.DRIVE_DIR, LOG_FILE)
     row = pd.DataFrame([summary])
+    if os.path.exists(path):
+        old = pd.read_csv(path)
+        if list(old.columns) != list(row.columns):
+            # Yeni sütun eklendiyse (ör. patience) dosya, eski satırlar korunarak yeniden yazılır;
+            # eski satırlarda yeni sütunlar boş kalır.
+            pd.concat([old, row], ignore_index=True).to_csv(path, index=False)
+            return
     row.to_csv(path, mode="a", header=not os.path.exists(path), index=False)
 
 
