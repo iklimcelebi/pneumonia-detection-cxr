@@ -29,9 +29,14 @@ def build_demo(model, device, threshold=0.5, model_name="Model", examples=None):
         p = r["probs"]["PNEUMONIA"]
         label = {"Normal": r["probs"]["NORMAL"], "Zatürre": p}
         verdict = "Zatürre" if r["pred"] == "PNEUMONIA" else "Normal"
-        text = (f"**Tahmin: {verdict}** (zatürre olasılığı {p:.1%}, eşik {threshold:.2f})\n\n"
-                "Isı haritasında kırmızı bölgeler, modelin *zatürre* kararına en çok "
-                "katkı veren alanlardır.")
+        if r["pred"] == "PNEUMONIA":
+            note = ("Isı haritasında kırmızı bölgeler, modelin *zatürre* kararına en çok "
+                    "katkı veren alanlardır.")
+        else:
+            note = ("Model belirgin bir zatürre bulgusu görmedi. Isı haritası her görüntüde "
+                    "kendi içinde ölçeklendiği için yine renkli görünür; buradaki kırmızı "
+                    "bölgeler yalnızca görüntüdeki *en güçlü* (ama zayıf) zatürre sinyalini gösterir.")
+        text = f"**Tahmin: {verdict}** (zatürre olasılığı {p:.1%}, eşik {threshold:.2f})\n\n{note}"
         return label, r["overlay"], text
 
     with gr.Blocks(title="Zatürre Tespiti") as demo:
