@@ -46,11 +46,19 @@ class GradCAM:
         self.target_layer = target_layer or get_target_layer(model)
         self.activations = None
         self.gradients = None
-        self.target_layer.register_forward_hook(self._save)
+        self._handle = self.target_layer.register_forward_hook(self._save)
 
     def _save(self, module, inp, out):
+        # Model başka yerde gradyansız (torch.no_grad) çalıştırılırsa hook hiçbir şey yapmaz;
+        # böylece Grad-CAM'den sonra evaluate_model / occlusion_test aynı modelle çalışabilir.
+        if not out.requires_grad:
+            return
         self.activations = out.detach().clone()
         out.register_hook(lambda g: setattr(self, "gradients", g.detach().clone()))
+
+    def remove(self):
+        """Hook'u modelden söker."""
+        self._handle.remove()
 
     def __call__(self, x, target_class=None):
         """x: (1, 3, 224, 224) tensör. Dönüş: (cam [224x224, 0-1], olasılıklar [2])"""
