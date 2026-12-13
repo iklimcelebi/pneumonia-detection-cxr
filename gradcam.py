@@ -18,7 +18,8 @@ import torch.nn as nn
 import torch.nn.functional as F
 import matplotlib.pyplot as plt
 from matplotlib import cm
-from PIL import Image
+from PIL import Image, ImageDraw
+from torch.utils.data import DataLoader, Dataset
 
 from models import CLASS_NAMES, IMG_SIZE, eval_transform
 
@@ -91,6 +92,68 @@ def explain_image(model, img_pil, device, threshold=0.5, gradcam=None):
         "cam": cam,
         "overlay": overlay(img_pil, cam),
     }
+
+
+def occlude(img, region, frac=0.15):
+    """Görüntünün bir kenar şeridini siyahla kapatır (röntgen arka planı zaten siyah)."""
+    img = img.copy()
+    w, h = img.size
+    box = {
+        "bottom": (0, int(h * (1 - frac)), w, h),
+        "top": (0, 0, w, int(h * frac)),
+        "left": (0, 0, int(w * frac), h),
+        "right": (int(w * (1 - frac)), 0, w, h),
+    }[region]
+    ImageDraw.Draw(img).rectangle(box, fill=(0, 0, 0))
+    return img
+
+
+class _OccludedDataset(Dataset):
+    def __init__(self, samples, region, frac):
+        self.samples, self.region, self.frac = samples, region, frac
+
+    def __len__(self):
+        return len(self.samples)
+
+    def __getitem__(self, i):
+        path, y = self.samples[i]
+        img = Image.open(path).convert("RGB")
+        if self.region:
+            img = occlude(img, self.region, self.frac)
+        return eval_transform(img), y
+
+
+def occlusion_test(model, dataset, device, threshold=0.5, frac=0.15,
+                   regions=("bottom", "top"), batch_size=32, num_workers=2):
+    """
+    Kapatma testi: bir kenar şeridi siyahla kapatılınca tahminler ne kadar değişiyor?
+    Grad-CAM alt kenarda kırmızı bant gösteriyorsa:
+      - 'bottom' kapatılınca F1 belirgin düşüyor / çok tahmin değişiyorsa -> model gerçekten oraya dayanıyor
+      - 'bottom' ile kontrol bölgesi 'top' benzer etkiliyse -> bant büyük olasılıkla Grad-CAM yan etkisi
+    """
+    import pandas as pd
+    from sklearn.metrics import f1_score, recall_score
+    from evaluation import predict_all
+
+    samples = get_samples(dataset)
+    rows, base_p, base_pred = [], None, None
+    for region in (None,) + tuple(regions):
+        loader = DataLoader(_OccludedDataset(samples, region, frac),
+                            batch_size=batch_size, num_workers=num_workers)
+        y, p = predict_all(model, loader, device)
+        pred = (p >= threshold).astype(int)
+        if region is None:
+            base_p, base_pred = p, pred
+        rows.append({
+            "kapatılan": f"{region} %{int(frac * 100)}" if region else "yok (orijinal)",
+            "f1": f1_score(y, pred, zero_division=0),
+            "recall": recall_score(y, pred, zero_division=0),
+            "ort_|Δp|": float(np.abs(p - base_p).mean()),
+            "değişen_tahmin": int((pred != base_pred).sum()),
+        })
+    df = pd.DataFrame(rows).set_index("kapatılan").round(4)
+    print(f"{len(samples)} görüntü, eşik {threshold}")
+    return df
 
 
 def get_samples(dataset):

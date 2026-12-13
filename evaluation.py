@@ -119,6 +119,39 @@ def evaluate_model(model, loader, device, model_name="model",
     return metrics
 
 
+def subgroup_of(path, label):
+    """Dosya adından alt grup: normaller IM / NORMAL2, zatürreler bakteri / virüs."""
+    name = os.path.basename(path).upper()
+    if label == 0:
+        return "NORMAL2" if name.startswith("NORMAL2") else "IM"
+    return "virus" if "VIRUS" in name else "bacteria"
+
+
+@torch.no_grad()
+def subgroup_errors(model, dataset, device, threshold=0.5, batch_size=32):
+    """
+    Alt gruplara göre hata oranları.
+    Normal grupları (IM, NORMAL2): yanlış alarm oranı.
+    Zatürre grupları (bacteria, virus): kaçırma oranı.
+    Bir grupta hata oranı belirgin yüksekse veri kaynağına bağlı yanlılık olabilir.
+    dataset: .samples alanı olan veri seti (ImageFolder veya data.XRayDataset).
+    """
+    import pandas as pd
+    from torch.utils.data import DataLoader
+
+    loader = DataLoader(dataset, batch_size=batch_size, shuffle=False)
+    y_true, y_prob = predict_all(model, loader, device)
+    y_pred = (y_prob >= threshold).astype(int)
+    df = pd.DataFrame({
+        "sınıf": [CLASS_NAMES[y] for y in y_true],
+        "alt_grup": [subgroup_of(p, y) for (p, y) in dataset.samples],
+        "hata": (y_pred != y_true).astype(int),
+    })
+    out = df.groupby(["sınıf", "alt_grup"])["hata"].agg(n="count", hata_sayısı="sum")
+    out["hata_oranı"] = (out["hata_sayısı"] / out["n"]).round(3)
+    return out
+
+
 def compare_models(metrics_list, save_path="results/comparison.csv"):
     """evaluate_model çıktılarından tek karşılaştırma tablosu üretir."""
     import pandas as pd
