@@ -61,16 +61,27 @@ def find_best_threshold(model, val_loader, device):
     return best_t
 
 
+def _finish(fig, show):
+    """Grafiği göster ya da (çok modelli karşılaştırmada ekranı doldurmasın diye) kapat."""
+    if show:
+        plt.show()
+    else:
+        plt.close(fig)
+
+
 def evaluate_model(model, loader, device, model_name="model",
-                   threshold=0.5, save_dir="results", train_time_min=None):
+                   threshold=0.5, save_dir="results", train_time_min=None,
+                   preds=None, show=True):
     """
     Tek çağrıda tüm metrikleri hesaplar, grafikleri kaydeder.
     train_time_min: Beyza'nın bildirdiği eğitim süresi (dakika), tabloya eklenir.
+    preds: önceden hesaplanmış (y_true, y_prob); verilirse model yeniden çalıştırılmaz.
+    show=False: grafikler yalnızca dosyaya kaydedilir.
     Dönüş: metrik sözlüğü (deney günlüğü / karşılaştırma tablosu için).
     """
     os.makedirs(save_dir, exist_ok=True)
 
-    y_true, y_prob = predict_all(model, loader, device)
+    y_true, y_prob = preds if preds is not None else predict_all(model, loader, device)
     y_pred = (y_prob >= threshold).astype(int)
 
     metrics = {
@@ -93,7 +104,7 @@ def evaluate_model(model, loader, device, model_name="model",
     ax.set_title(f"Karışıklık matrisi - {model_name}")
     fig.tight_layout()
     fig.savefig(os.path.join(save_dir, f"{model_name}_confusion_matrix.png"), dpi=150)
-    plt.show()
+    _finish(fig, show)
 
     # ROC eğrisi
     fpr, tpr, _ = roc_curve(y_true, y_prob)
@@ -106,7 +117,7 @@ def evaluate_model(model, loader, device, model_name="model",
     ax.legend(loc="lower right")
     fig.tight_layout()
     fig.savefig(os.path.join(save_dir, f"{model_name}_roc.png"), dpi=150)
-    plt.show()
+    _finish(fig, show)
 
     # Sonuçları JSON olarak da kaydet
     with open(os.path.join(save_dir, f"{model_name}_metrics.json"), "w") as f:
@@ -128,19 +139,26 @@ def subgroup_of(path, label):
 
 
 @torch.no_grad()
-def subgroup_errors(model, dataset, device, threshold=0.5, batch_size=32):
+def subgroup_errors(model, dataset, device, threshold=0.5, batch_size=32, preds=None):
     """
     Alt gruplara göre hata oranları.
     Normal grupları (IM, NORMAL2): yanlış alarm oranı.
     Zatürre grupları (bacteria, virus): kaçırma oranı.
     Bir grupta hata oranı belirgin yüksekse veri kaynağına bağlı yanlılık olabilir.
     dataset: .samples alanı olan veri seti (ImageFolder veya data.XRayDataset).
+    preds: aynı veri setinde, KARIŞTIRILMADAN hesaplanmış (y_true, y_prob).
     """
     import pandas as pd
     from torch.utils.data import DataLoader
 
-    loader = DataLoader(dataset, batch_size=batch_size, shuffle=False)
-    y_true, y_prob = predict_all(model, loader, device)
+    if preds is not None:
+        y_true, y_prob = preds
+    else:
+        loader = DataLoader(dataset, batch_size=batch_size, shuffle=False)
+        y_true, y_prob = predict_all(model, loader, device)
+    labels = np.array([y for _, y in dataset.samples])
+    assert len(labels) == len(y_true) and (labels == np.asarray(y_true)).all(), \
+        "preds veri setiyle aynı sırada değil (loader shuffle=False olmalı)"
     y_pred = (y_prob >= threshold).astype(int)
     df = pd.DataFrame({
         "sınıf": [CLASS_NAMES[y] for y in y_true],
@@ -150,6 +168,25 @@ def subgroup_errors(model, dataset, device, threshold=0.5, batch_size=32):
     out = df.groupby(["sınıf", "alt_grup"])["hata"].agg(n="count", hata_sayısı="sum")
     out["hata_oranı"] = (out["hata_sayısı"] / out["n"]).round(3)
     return out
+
+
+def plot_roc_comparison(preds_by_model, save_path=None, title="ROC eğrileri - doğrulama"):
+    """Birden çok modelin ROC eğrisi tek grafikte. preds_by_model: {ad: (y_true, y_prob)}"""
+    fig, ax = plt.subplots(figsize=(5.5, 5))
+    for name, (y_true, y_prob) in preds_by_model.items():
+        fpr, tpr, _ = roc_curve(y_true, y_prob)
+        ax.plot(fpr, tpr, label=f"{name} (AUC = {roc_auc_score(y_true, y_prob):.3f})")
+    ax.plot([0, 1], [0, 1], "k--", alpha=0.5)
+    ax.set_xlabel("Yanlış pozitif oranı")
+    ax.set_ylabel("Doğru pozitif oranı (recall)")
+    ax.set_title(title)
+    ax.legend(loc="lower right")
+    fig.tight_layout()
+    if save_path:
+        os.makedirs(os.path.dirname(save_path) or ".", exist_ok=True)
+        fig.savefig(save_path, dpi=150)
+    plt.show()
+    return fig
 
 
 def compare_models(metrics_list, save_path="results/comparison.csv"):

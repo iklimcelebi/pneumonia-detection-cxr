@@ -223,3 +223,43 @@ def error_analysis_grid(model, dataset, device, threshold=0.5, n_per_group=3,
     fig.savefig(save_path, dpi=120)
     plt.show()
     return groups
+
+
+def compare_gradcam(models, thresholds, samples, device, save_path=None, row_labels=None):
+    """
+    Aynı görüntülerin farklı modellerdeki Grad-CAM haritaları yan yana.
+    models: {ad: model}, thresholds: {ad: eşik}, samples: [(dosya_yolu, gerçek_etiket)]
+    Satır = görüntü, sütun = röntgen + her model. Başlıkta P(zatürre) ve doğru/yanlış işareti.
+    Soru: transfer modelleri dikkati akciğer alanlarına kaydırıyor mu?
+    """
+    import os
+
+    if not samples:
+        print("Uyarı: karşılaştırılacak görüntü yok.")
+        return None
+    names = list(models)
+    n_rows, n_cols = len(samples), 1 + len(names)
+    fig, axes = plt.subplots(n_rows, n_cols, figsize=(2.6 * n_cols, 3.1 * n_rows), squeeze=False)
+    for j, name in enumerate(names, start=1):
+        gc = GradCAM(models[name])
+        for i, (path, label) in enumerate(samples):
+            img = Image.open(path)
+            r = explain_image(models[name], img, device, thresholds[name], gc)
+            ok = int(r["pred"] == "PNEUMONIA") == label
+            ax = axes[i, j]
+            ax.imshow(r["overlay"]); ax.axis("off")
+            ax.set_title(f"{name}\nP={r['probs']['PNEUMONIA']:.2f} {'✓' if ok else '✗'}",
+                         fontsize=8, color="black" if ok else "red")
+        gc.remove()
+    for i, (path, label) in enumerate(samples):
+        ax = axes[i, 0]
+        ax.imshow(Image.open(path).convert("L").resize((IMG_SIZE, IMG_SIZE)), cmap="gray")
+        ax.axis("off")
+        head = row_labels[i] if row_labels else CLASS_NAMES[label]
+        ax.set_title(f"{head}\n{os.path.basename(path)[:24]}", fontsize=8)
+    fig.tight_layout()
+    if save_path:
+        os.makedirs(os.path.dirname(save_path) or ".", exist_ok=True)
+        fig.savefig(save_path, dpi=120)
+    plt.show()
+    return fig
