@@ -50,7 +50,8 @@ pneumonia-detection-cxr/
 │   ├── 02_baseline.ipynb
 │   ├── 03_transfer.ipynb
 │   ├── 04_gradcam.ipynb
-│   └── 05_demo.ipynb
+│   ├── 05_demo.ipynb
+│   └── 06_ablasyon.ipynb
 ├── data.py            # veri indirme, hasta bazlı bölünme, ön işleme (herkes bunu kullanır)
 ├── train.py           # ortak eğitim döngüsü ve deney günlüğü (baseline, transfer, ablasyon)
 ├── models.py          # ortak model tanımları ve yükleme (herkes bunu kullanır)
@@ -67,7 +68,7 @@ pneumonia-detection-cxr/
 
 1. Depoyu klonlayın veya notebook'ları Google Colab'a yükleyin.
 2. Kaggle hesabınızdan API anahtarı (`kaggle.json`) alın.
-3. Notebook'ları sırayla çalıştırın: `01` → `02` → `03` → `04` → `05`.
+3. Notebook'ları sırayla çalıştırın: `01` → `02` → `03` → `04` → `05`. Ablasyon (`06`) en iyi transfer modeli seçildikten sonra çalıştırılır.
 4. Gerekli paketler: `pip install -r requirements.txt`
 5. Demo için `05_demo.ipynb` çalıştırılır; Gradio paylaşılabilir bir link üretir.
 
