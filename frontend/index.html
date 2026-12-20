@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PnömoNet</title>
+  <meta name="description" content="Göğüs röntgeninden zatürre tespiti: tahmin, olasılık ve Grad-CAM ısı haritası.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231c5fd4'/%3E%3Cpath d='M16 7v9M16 16c-2 0-4 1-5.5 3.5S8 25 9.5 25.5 13 24 14 22s2-6 2-6zm0 0c2 0 4 1 5.5 3.5S24 25 22.5 25.5 19 24 18 22s-2-6-2-6z' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#" aria-label="PnömoNet ana sayfa">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="8"/>
+          <path d="M16 7v9M16 16c-2 0-4 1-5.5 3.5S8 25 9.5 25.5 13 24 14 22s2-6 2-6zm0 0c2 0 4 1 5.5 3.5S24 25 22.5 25.5 19 24 18 22s-2-6-2-6z"/>
+        </svg>
+        <span>PnömoNet</span>
+      </a>
+      <button class="status" id="status" type="button" aria-haspopup="dialog" aria-controls="settings">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="status-text">Bağlanıyor…</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="intro">
+      <h1>Göğüs röntgeninden zatürre tespiti</h1>
+      <p>Bir göğüs röntgeni yükleyin. Model görüntüyü <strong>normal</strong> ya da <strong>zatürre</strong> olarak sınıflandırır ve kararını verirken röntgenin hangi bölgelerine baktığını ısı haritasıyla gösterir.</p>
+      <p class="disclaimer" role="note">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 1 18h18L10 2zm0 5v5m0 3v.5"/></svg>
+        <span><strong>Tıbbi teşhis aracı değildir.</strong> Ders projesi kapsamında, tek bir veri setiyle (1-5 yaş arası çocuk hastaların röntgenleri) eğitilmiştir.</span>
+      </p>
+    </section>
+
+    <div class="workspace">
+      <section class="card upload-card" aria-labelledby="upload-title">
+        <h2 id="upload-title"><span class="step">1</span> Röntgen yükleyin</h2>
+
+        <label class="dropzone" id="dropzone">
+          <input type="file" id="file-input" accept="image/jpeg,image/png" hidden>
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 31V13m0 0-7 7m7-7 7 7M10 31v4a4 4 0 0 0 4 4h20a4 4 0 0 0 4-4v-4"/></svg>
+          <span class="dz-main">Röntgeni buraya sürükleyin</span>
+          <span class="dz-sub">veya <u>dosya seçin</u> · JPEG ya da PNG, en fazla 15 MB</span>
+        </label>
+
+        <div class="examples" id="examples-block" hidden>
+          <h3>Örnek röntgenler <span class="muted">(test setinden)</span></h3>
+          <div class="example-grid" id="examples"></div>
+        </div>
+      </section>
+
+      <section class="card result-card" aria-labelledby="result-title" aria-live="polite">
+        <h2 id="result-title"><span class="step">2</span> Sonuç</h2>
+
+        <div class="state empty" id="state-empty">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="8" width="44" height="48" rx="6"/><path d="M32 16v14m0 0c-4 0-7 2-9 6s-3 10-1 11 6-2 7-5 3-12 3-12zm0 0c4 0 7 2 9 6s3 10 1 11-6-2-7-5-3-12-3-12z"/></svg>
+          <p>Sonuç burada görünecek.<br><span class="muted">Bir röntgen yükleyin ya da örneklerden birini seçin.</span></p>
+        </div>
+
+        <div class="state loading" id="state-loading" hidden>
+          <div class="scan" aria-hidden="true"><img id="loading-img" alt=""><span class="scan-line"></span></div>
+          <p>Analiz ediliyor…</p>
+        </div>
+
+        <div class="state error" id="state-error" hidden>
+          <p id="error-text"></p>
+          <button type="button" class="btn ghost" id="retry">Tekrar dene</button>
+        </div>
+
+        <div class="result" id="result" hidden>
+          <div class="verdict" id="verdict">
+            <span class="verdict-label">Tahmin</span>
+            <span class="verdict-value" id="verdict-value"></span>
+          </div>
+
+          <div class="gauge">
+            <div class="gauge-head">
+              <span>Zatürre olasılığı</span>
+              <strong id="prob-value"></strong>
+            </div>
+            <div class="gauge-track" id="gauge-track">
+              <div class="gauge-fill" id="gauge-fill"></div>
+              <div class="gauge-threshold" id="gauge-threshold"><span id="threshold-label"></span></div>
+            </div>
+            <div class="gauge-scale" aria-hidden="true"><span>%0</span><span>%100</span></div>
+          </div>
+
+          <figure class="viewer">
+            <div class="viewer-frame" id="viewer-frame">
+              <img id="img-original" alt="Yüklenen röntgen">
+              <img id="img-heat" class="heat" alt="Grad-CAM ısı haritası">
+            </div>
+            <figcaption>
+              <label class="slider">
+                <span>Isı haritası</span>
+                <input type="range" id="heat-opacity" min="0" max="100" value="75" aria-label="Isı haritasının görünürlüğü">
+              </label>
+              <div class="legend" aria-hidden="true">
+                <span>Az</span><span class="legend-bar"></span><span>Çok</span>
+              </div>
+            </figcaption>
+          </figure>
+
+          <p class="explanation" id="explanation"></p>
+          <p class="meta" id="meta"></p>
+        </div>
+      </section>
+    </div>
+
+    <section class="how" aria-labelledby="how-title">
+      <h2 id="how-title">Nasıl çalışır?</h2>
+      <ol class="steps">
+        <li>
+          <span class="step-no">1</span>
+          <h3>Ön işleme</h3>
+          <p>Röntgen üç kanala çevrilir, 224 × 224 piksele getirilir ve modelin eğitildiği ölçeğe göre normalize edilir.</p>
+        </li>
+        <li>
+          <span class="step-no">2</span>
+          <h3>Sınıflandırma</h3>
+          <p><strong id="model-name">ResNet50</strong>, ImageNet'te önceden eğitilip 4.442 çocuk göğüs röntgeniyle ince ayar yapıldı. Zatürre olasılığı karar eşiğini aşarsa sonuç "zatürre" olur.</p>
+        </li>
+        <li>
+          <span class="step-no">3</span>
+          <h3>Açıklama (Grad-CAM)</h3>
+          <p>Modelin son evrişim katmanındaki gradyanlardan, <em>zatürre</em> kararına en çok katkı veren bölgeler hesaplanır ve röntgenin üstüne bindirilir.</p>
+        </li>
+      </ol>
+
+      <div class="metrics" id="metrics" hidden>
+        <h3>Doğrulama setindeki başarı <span class="muted" id="metrics-note"></span></h3>
+        <dl class="metric-grid" id="metric-grid"></dl>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap footer">
+    <p>Derin Öğrenme ile Göğüs Röntgeni Görüntülerinden Zatürre Tespiti · Beyza &amp; İklim</p>
+    <p class="muted">Veri seti: Kermany ve ark. (2018), Kaggle "Chest X-Ray Images (Pneumonia)"</p>
+  </footer>
+
+  <dialog class="settings" id="settings">
+    <form method="dialog" id="settings-form">
+      <h2>Sunucu bağlantısı</h2>
+      <p>Model Colab'da çalışır. <code>09_web_arayuz</code> notebook'unun yazdırdığı adresi buraya yapıştırın.</p>
+      <label for="api-url">Sunucu adresi</label>
+      <input type="url" id="api-url" placeholder="https://….trycloudflare.com" autocomplete="off" spellcheck="false">
+      <p class="settings-msg" id="settings-msg" role="status"></p>
+      <div class="settings-actions">
+        <button type="button" class="btn ghost" id="settings-cancel">Kapat</button>
+        <button type="submit" class="btn primary" id="settings-save">Bağlan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
