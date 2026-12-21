@@ -29,6 +29,5 @@ Model dosyaları ve örnek röntgenler GitHub'a yüklenmez (`.gitignore`).
 
 ## Sonuçları güncelleme
 
-Sayılar `index.html` içindeki `DATA` bloğundadır. Test ve ablasyon sonuçları gelince
-`test: null` ve `ablation: null` satırlarını oradaki örneğe göre doldurun; sayfa tabloları kendisi çizer.
+Sayılar `index.html` içindeki `DATA` bloğundadır (doğrulama, test ve ablasyon sonuçları).
 Eşikler değişirse `server.py` içindeki `MODELS` sözlüğünü de güncelleyin.

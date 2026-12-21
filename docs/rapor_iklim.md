@@ -1,7 +1,7 @@
 # Rapor bölümleri: İklim (taslak)
 
 > **Kullanım:** Bu metin rapora kopyalanacak taslaktır. Önerilen rapor yapısı: 1 Giriş (ortak) · 2 İlgili Çalışmalar (İklim) · 3 Veri Seti (Beyza) · 4 Yöntem (Beyza) · 5 Sonuçlar (İklim) · 6 Tartışma (İklim) · 7 Sınırlılıklar (İklim) · 8 Sonuç (ortak) · Kaynakça.
-> `[TEST: ...]` ile işaretli yerler test seti çalıştırıldıktan sonra doldurulacak. `[Şekil: dosya]` ile işaretli görseller Drive'daki `pneumonia/results/` klasöründedir.
+> `[Şekil: dosya]` ile işaretli görseller Drive'daki `pneumonia/results/` klasöründedir.
 
 ---
 
@@ -50,7 +50,26 @@ Grad-CAM'e ek olarak iki nicel analiz yapılmıştır:
 
 ### 5.3 Test seti sonuçları
 
-`[TEST: Model seçimi tamamlandıktan sonra dört model test setinde (624 görüntü: 234 normal, 390 zatürre) tek seferde değerlendirilecek. Buraya Tablo 5.2 (test metrikleri), ResNet50'nin karışıklık matrisi ve ROC eğrisi gelecek. Doğrulama ile test arasındaki fark yorumlanacak.]`
+Model seçimi ve eşikler dondurulduktan sonra dört model test setinde (624 görüntü: 234 normal, 390 zatürre) tek seferde değerlendirilmiştir. Her model doğrulama setinde seçilen kendi eşiğiyle kullanılmış, sonuçlar görüldükten sonra hiçbir ayar değiştirilmemiştir. F1 için %95 güven aralığı, hastalar yeniden örneklenerek (hasta bazlı bootstrap, 2.000 tekrar) hesaplanmıştır.
+
+**Tablo 5.2.** Dört modelin test setindeki sonuçları. Özgüllük: normal görüntülerin doğru sınıflandırılma oranı.
+
+| Model | Eşik | Accuracy | Precision | Recall | Özgüllük | F1 (%95 GA) | ROC-AUC | Yanlış alarm | Kaçırılan zatürre | Hata |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Baseline CNN | 0,19 | 0,867 | 0,830 | 0,990 | 0,662 | 0,903 (0,877-0,925) | 0,958 | 79 | 4 | 83 |
+| **ResNet50 (final)** | 0,45 | **0,913** | **0,882** | 0,995 | **0,778** | **0,935** (0,913-0,953) | 0,982 | **52** | 2 | **54** |
+| DenseNet121 | 0,11 | 0,880 | 0,840 | **0,997** | 0,684 | 0,912 (0,887-0,934) | **0,991** | 74 | **1** | 75 |
+| EfficientNet-B0 | 0,17 | 0,897 | 0,861 | **0,997** | 0,731 | 0,924 (0,900-0,945) | 0,984 | 63 | **1** | 64 |
+
+`[Şekil 5.2: test/resnet50_confusion_matrix.png — ResNet50'nin test setindeki karışıklık matrisi]`
+
+`[Şekil 5.3: test/test_roc.png — dört modelin test setindeki ROC eğrileri]`
+
+Final model ResNet50 test setinde 0,935 F1 ve 0,913 doğruluk elde etmiş, proje başında belirlenen F1 ≥ 0,90 hedefine ulaşmıştır. 390 zatürre görüntüsünün 388'ini yakalamış, buna karşılık 234 normal görüntünün 52'sini zatürre olarak sınıflandırmıştır.
+
+**Test başarısı doğrulamanın altındadır ve fark yanlış alarmlardan kaynaklanmaktadır.** ResNet50'nin F1 değeri 0,991'den 0,935'e inmiştir. Recall düşmemiş (0,990 → 0,995), özgüllük ise 0,975'ten 0,778'e gerilemiştir. Aynı örüntü dört modelde de görülmektedir: özgüllük baseline'da 0,877'den 0,662'ye, DenseNet121'de 0,941'den 0,684'e, EfficientNet-B0'da 0,956'dan 0,731'e inmiştir (Fisher kesin testi, dört modelde de p < 0,001).
+
+**Modellerin F1 sıralaması korunmuştur.** Doğrulamada olduğu gibi test setinde de en yüksek F1 ResNet50'ye aittir; onu EfficientNet-B0, DenseNet121 ve baseline izlemektedir. Ancak güven aralıkları kısmen örtüştüğünden modeller arasındaki farklar temkinle yorumlanmalıdır. En yüksek ROC-AUC (0,991) DenseNet121'e aittir; bu model görüntüleri iyi sıralamakta, fakat doğrulamada seçilen düşük eşiği (0,11) test setinde çok sayıda yanlış alarma yol açmaktadır.
 
 ### 5.4 Ablasyon sonuçları
 
@@ -93,10 +112,24 @@ Eğitim ayarlarının katkısını ölçmek için final model ResNet50, ayarlar�
 | Zatürre: bakteriyel | 382 | 3 (%0,8) | 0 | 1 (%0,3) | 1 (%0,3) |
 | Zatürre: viral | 205 | 10 (%4,9) | 6 (%2,9) | 6 (%2,9) | 5 (%2,4) |
 
-İki tutarlı örüntü gözlenmiştir:
+Doğrulama setinde iki örüntü gözlenmiştir:
 
 1. **Yanlış alarmlar NORMAL2 grubunda yoğunlaşmaktadır.** Baseline modelde NORMAL2 grubundaki yanlış alarm oranı (%18,5) diğer normal görüntülerin (%5,3) yaklaşık 3,5 katıdır (Fisher kesin testi, p = 0,005). Transfer modellerinde IM grubundaki yanlış alarmlar tamamen ortadan kalkmış, ancak üç modelin de yanlış alarmlarının tamamı NORMAL2 grubundan gelmiştir. Fark DenseNet121 (p < 0,001) ve EfficientNet-B0'da (p = 0,004) anlamlı, ResNet50'de sınırda anlamlıdır (p = 0,06; yalnızca 5 hata).
 2. **Viral zatürre daha sık kaçırılmaktadır.** Baseline modelde viral zatürrelerin %4,9'u, bakteriyel zatürrelerin %0,8'i kaçırılmıştır (p = 0,002). ResNet50 bakteriyel zatürrelerin tamamını doğru sınıflandırırken viral zatürrelerin %2,9'unu kaçırmıştır (p = 0,002).
+
+**Test setinde aynı analiz.** Alt grup analizi test setinde tekrarlandığında örüntülerden yalnızca biri doğrulanmıştır (Tablo 5.5).
+
+**Tablo 5.5.** Alt gruplara göre hata sayıları (test seti).
+
+| Grup | n | Baseline | ResNet50 | DenseNet121 | EfficientNet-B0 |
+|---|---|---|---|---|---|
+| Normal: IM | 69 | 6 (%8,7) | 8 (%11,6) | 12 (%17,4) | 11 (%15,9) |
+| Normal: NORMAL2 | 165 | 73 (%44,2) | 44 (%26,7) | 62 (%37,6) | 52 (%31,5) |
+| Zatürre: bakteriyel | 242 | 4 (%1,7) | 2 (%0,8) | 1 (%0,4) | 0 |
+| Zatürre: viral | 148 | 0 | 0 | 0 | 1 (%0,7) |
+
+- **NORMAL2 örüntüsü doğrulanmıştır.** Dört modelde de yanlış alarm oranı NORMAL2 grubunda daha yüksektir (ResNet50 p = 0,015; EfficientNet-B0 p = 0,015; DenseNet121 p = 0,003; baseline p < 0,001). Ancak transfer modelleri test setinde, doğrulamadan farklı olarak IM grubunda da yanlış alarm vermiştir.
+- **Viral zatürre örüntüsü doğrulanmamıştır.** Final model test setindeki 148 viral zatürrenin tamamını yakalamıştır; kaçırdığı iki görüntü bakteriyeldir. Doğrulama setindeki fark az sayıda hataya dayandığından genellenemez.
 
 ### 5.6 Grad-CAM ve kapatma testi
 
@@ -104,9 +137,9 @@ Eğitim ayarlarının katkısını ölçmek için final model ResNet50, ayarlar�
 
 Baseline modelde ısı haritalarının görüntü köşelerindeki "R" işaretleri ve yazılar üzerinde yoğunlaşmadığı görülmüştür. Ancak modelin dikkati büyük ölçüde mediasten (kalp ve orta hat) ile diyafram altı bölgede toplanmakta, zatürre bulgularının görüldüğü akciğer alanları daha zayıf vurgulanmaktadır. Haritaların önemli bir kısmında görüntünün alt kenarında yatay bir yoğunlaşma bulunmaktadır.
 
-Bu yoğunlaşmanın modelin kararını etkileyip etkilemediği kapatma testiyle sınanmıştır (Tablo 5.5). Görüntünün alt %15'i kapatıldığında F1 değişmemiş (0,968 → 0,972) ve tahminlerin yalnızca %1,9'u değişmiştir. Kontrol olarak üst %15 kapatıldığında değişen tahmin oranı (%3,7) daha yüksek olmuştur. Buna göre alt kenardaki yoğunlaşma modelin kararında belirleyici değildir ve büyük olasılıkla Grad-CAM'in bir yan etkisidir.
+Bu yoğunlaşmanın modelin kararını etkileyip etkilemediği kapatma testiyle sınanmıştır (Tablo 5.6). Görüntünün alt %15'i kapatıldığında F1 değişmemiş (0,968 → 0,972) ve tahminlerin yalnızca %1,9'u değişmiştir. Kontrol olarak üst %15 kapatıldığında değişen tahmin oranı (%3,7) daha yüksek olmuştur. Buna göre alt kenardaki yoğunlaşma modelin kararında belirleyici değildir ve büyük olasılıkla Grad-CAM'in bir yan etkisidir.
 
-**Tablo 5.5.** Kapatma testi (baseline, doğrulama seti, eşik 0,19).
+**Tablo 5.6.** Kapatma testi (baseline, doğrulama seti, eşik 0,19).
 
 | Kapatılan bölge | F1 | Recall | Ortalama olasılık değişimi | Değişen tahmin |
 |---|---|---|---|---|
@@ -126,13 +159,19 @@ Bu yoğunlaşmanın modelin kararını etkileyip etkilemediği kapatma testiyle 
 
 **Eşik seçimi ve klinik öncelik.** Doğrulamada seçilen eşikler modelden modele belirgin biçimde değişmiştir (0,11-0,45). Bu farklılık yalnızca sınıf ağırlığıyla açıklanamaz: ablasyonda ağırlıksız eğitilen ResNet50'nin eşiği (0,19), ağırlıklı referans modelinkinden (0,45) daha düşük çıkmıştır. Aynı mimaride bile eşik eğitim ayarlarına göre 0,10 ile 0,45 arasında değiştiğinden, eşik değeri tek başına bir model kalitesi ölçütü olarak yorumlanmamalı ve her model için ayrı seçilmelidir. Eşiği düşürmek zatürreyi kaçırma olasılığını azaltır, buna karşılık yanlış alarmları artırır. Tarama amaçlı bir sistemde zatürreyi kaçırmak genellikle daha maliyetli olduğundan eşik seçiminde klinik öncelik de gözetilmelidir.
 
-**Veri kaynağına bağlı yanlılık.** Alt grup analizinin en önemli bulgusu, yanlış alarmların NORMAL2 önekli görüntülerde yoğunlaşmasıdır. Bu örüntü dört farklı mimaride de gözlenmiştir; transfer modellerinde diğer normal görüntülerde hiç yanlış alarm yoktur. Farklı modellerde tutarlı biçimde ortaya çıkması, nedenin belirli bir mimariden çok verinin kendisinde olduğunu düşündürmektedir. Veri setinin açıklamasında bu grubun kaynağı belirtilmemektedir. Bu nedenle kesin bir neden ileri sürülemez; ancak farklı bir çekim dönemi, cihaz veya ön işleme gibi bir farklılık olası açıklamalardır. Bu bulgu, Zech ve ark.'nın (2018) modellerin görüntünün kaynağına ilişkin ipuçlarını öğrenebildiği yönündeki gözlemiyle uyumludur ve sistemin farklı bir hastanenin verisinde daha düşük başarı gösterebileceğine işaret etmektedir.
+**Veri kaynağına bağlı yanlılık.** Alt grup analizinin en önemli bulgusu, yanlış alarmların NORMAL2 önekli görüntülerde yoğunlaşmasıdır. Bu örüntü dört farklı mimaride ve hem doğrulama hem test setinde gözlenmiştir. Farklı modellerde tutarlı biçimde ortaya çıkması, nedenin belirli bir mimariden çok verinin kendisinde olduğunu düşündürmektedir. Veri setinin açıklamasında bu grubun kaynağı belirtilmemektedir. Bu nedenle kesin bir neden ileri sürülemez; ancak farklı bir çekim dönemi, cihaz veya ön işleme gibi bir farklılık olası açıklamalardır. Bu bulgu, Zech ve ark.'nın (2018) modellerin görüntünün kaynağına ilişkin ipuçlarını öğrenebildiği yönündeki gözlemiyle uyumludur ve sistemin farklı bir hastanenin verisinde daha düşük başarı gösterebileceğine işaret etmektedir.
 
-**Viral zatürrenin zorluğu.** Tüm modellerde kaçırılan zatürrelerin çoğu viral zatürredir. Viral zatürre röntgende genellikle daha silik ve yaygın bulgular verirken bakteriyel zatürre çoğunlukla belirgin, yoğun gölgelenmelerle kendini gösterir. Rahman ve ark.'nın (2020) bakteriyel / viral ayrımında normal / zatürre ayrımına göre daha düşük doğruluk bulması da bu zorluğa işaret etmektedir.
+**Viral zatürre.** Doğrulama setinde kaçırılan zatürrelerin çoğu viraldir. Bu gözlem, viral zatürrenin röntgende genellikle daha silik ve yaygın bulgular vermesiyle ve Rahman ve ark.'nın (2020) bakteriyel / viral ayrımında daha düşük doğruluk bulmasıyla uyumlu görünmektedir. Ancak test setinde aynı örüntü ortaya çıkmamıştır: final model 148 viral zatürrenin hiçbirini kaçırmamıştır. Bu nedenle viral zatürrenin model için daha zor olduğu sonucuna varılamaz. Bu durum, az sayıda hataya dayanan alt grup bulgularının bağımsız bir veride sınanmasının önemini göstermektedir.
 
 **Açıklanabilirlik.** Grad-CAM ve kapatma testi, modellerin görüntü köşelerindeki "R" işaretleri gibi bariz kestirmelere dayanmadığını göstermiştir. Bununla birlikte yüksek doğruluk, modelin anatomik olarak anlamlı bölgelere baktığı anlamına gelmemektedir: EfficientNet-B0, ResNet50'ye yakın bir F1 değerine sahip olduğu hâlde dikkatini sık sık akciğer dışındaki bölgelere yöneltmiştir. Bu durum, model seçiminde yalnızca metriklere değil açıklanabilirlik analizine de bakılmasının önemini göstermektedir.
 
-`[TEST: Test sonuçları geldiğinde doğrulama ile test arasındaki fark burada tartışılacak.]`
+**Doğrulama ile test arasındaki fark.** Çalışmanın en önemli sonuçlarından biri, doğrulamadaki başarının test setine tam olarak taşınmamasıdır. Modeller zatürreyi yakalamayı sürdürmüş, ancak normal görüntülerde çok daha fazla yanlış alarm vermiştir. Bu fark için üç nokta öne çıkmaktadır:
+
+- *Alt grup dağılımı farkın yalnızca küçük bir kısmını açıklar.* Test setindeki normal görüntülerin %71'i, doğrulamadakilerin ise %53'ü NORMAL2 grubundandır. ResNet50 test setinde alt grup hata oranlarını doğrulamadaki gibi korusaydı yaklaşık 8 yanlış alarm beklenirdi; gözlenen sayı 52'dir. Yani yanlış alarm oranı alt grupların içinde de artmıştır.
+- *Test setinin normal görüntüleri eğitim verisinden farklı olabilir.* Doğrulama seti, eğitimle aynı klasörden ayrılmıştır; test seti ise veri setinin ayrı bir bölümüdür. Dört farklı mimarinin aynı yönde etkilenmesi, nedenin tek bir modelden çok verideki bir dağılım farkı olduğunu düşündürmektedir. Bu farkın kaynağı belirlenememiştir.
+- *Eşik yeni veriye taşınmamıştır.* ROC-AUC test setinde de yüksek kalmıştır (ResNet50 0,982). Modeller iki sınıfı büyük ölçüde doğru sıralamakta, ancak doğrulamada seçilen eşik test setindeki normaller için düşük kalmaktadır. Eşiği test setine bakarak yeniden ayarlamak sonucu yapay olarak iyileştireceğinden yapılmamıştır. Gerçek kullanımda eşiğin, sistemin çalışacağı kurumun verisiyle yeniden ayarlanması gerekir.
+
+Bu davranış, zatürreyi kaçırmamanın öncelikli olduğu bir ön tarama senaryosunda kısmen kabul edilebilir; ancak yaklaşık her dört-beş normal görüntüden birinde yanlış alarm verilmesi, uzman değerlendirmesinin yerini alamayacağını göstermektedir.
 
 ---
 
@@ -140,12 +179,12 @@ Bu yoğunlaşmanın modelin kararını etkileyip etkilemediği kapatma testiyle 
 
 1. **Bu sistem tıbbi teşhis aracı değildir.** Yalnızca eğitim amacıyla geliştirilmiştir ve klinik kullanım için doğrulanmamıştır.
 2. **Tek veri seti, tek merkez.** Modeller yalnızca bir merkezden alınmış, 1-5 yaş arası çocuk hastalara ait göğüs röntgenleriyle eğitilmiş ve değerlendirilmiştir. Yetişkin hastalarda veya farklı hastanelerin görüntülerinde başarı düşebilir (Zech ve ark., 2018).
-3. **Veri kaynağına bağlı yanlılık.** NORMAL2 grubundaki yüksek yanlış alarm oranının nedeni bilinmemektedir. Modelin bu gruba özgü görüntü özelliklerinden etkilendiği dışlanamamaktadır.
+3. **Yüksek yanlış alarm oranı ve veri kaynağına bağlı yanlılık.** Final model test setindeki normal görüntülerin %22,2'sinde yanlış alarm vermiştir. NORMAL2 grubundaki yüksek yanlış alarm oranının nedeni bilinmemektedir. Modelin bu gruba özgü görüntü özelliklerinden etkilendiği dışlanamamaktadır.
 4. **Etiketlerin doğruluğu.** Etiketler veri setinde verildiği gibi kullanılmış, bağımsız bir radyolog tarafından yeniden doğrulanmamıştır.
-5. **Sınırlı istatistiksel güç.** Doğrulama seti 790 görüntüden oluşmaktadır. Modeller tek bir tohum değeriyle eğitilmiş, doğrulama sonuçları için güven aralığı hesaplanmamıştır. Transfer modelleri arasındaki küçük farklar bu nedenle temkinle yorumlanmalıdır.
+5. **Sınırlı istatistiksel güç.** Doğrulama seti 790 görüntüden oluşmaktadır. Modeller tek bir tohum değeriyle eğitilmiştir. Güven aralığı yalnızca test F1'i için hesaplanmıştır ve eğitimin rastgeleliğini kapsamaz. Transfer modelleri arasındaki küçük farklar bu nedenle temkinle yorumlanmalıdır.
 6. **Açıklanabilirliğin sınırları.** Grad-CAM haritaları kaba çözünürlüklü bir katmandan büyütülerek üretilir ve yalnızca niteliksel bilgi verir. Lezyon konumlarını gösteren uzman işaretlemesi olmadığı için modelin doğru bölgeye baktığı nicel olarak doğrulanamamıştır.
 7. **Eğitim süresi karşılaştırması.** Baseline CNN, görüntü önbelleği eklenmeden önce eğitilmiştir; görüntüler her epoch'ta orijinal çözünürlüklerinden okunup küçültüldüğünden eğitim süresi transfer öğrenme modelleriyle aynı koşullarda ölçülmemiştir ve doğrudan karşılaştırılamaz.
-8. **Test setinde hasta numarası çakışması.** `[TEST: 08, hücre 7 — testteki hasta numaralarının kaçı eğitim/doğrulamada da geçiyor ve bu görüntüler çıkarılınca F1 ne kadar değişiyor?]`
+8. **Test setinde hasta numarası çakışması.** Test setindeki 427 hasta numarasının 170'i eğitim veya doğrulama setinde de geçmektedir. Bu durum 320 test görüntüsünü etkilemekte ve bu görüntülerin tamamı zatürre sınıfına aittir. Klasörler ayrı numaralandırılmış olabileceğinden aynı numaranın aynı hastayı gösterip göstermediği bilinmemektedir. Aynı hastaysalar test recall değeri olduğundan iyimser olabilir. Çakışan görüntüler çıkarıldığında ResNet50 kalan 70 zatürre görüntüsünün tamamını yakalamıştır (%95 GA: 0,949-1,000); yani recall'da bir düşüş gözlenmemiştir, ancak bu örnek küçüktür. Aynı alt kümede F1'in 0,729'a inmesi, yanlış alarm sayısı değişmezken (52) zatürre görüntülerinin 390'dan 70'e düşmesinden kaynaklanır ve tek başına sızıntı göstergesi değildir. Normal görüntülerde çakışma olmadığından yanlış alarm sonuçları bu durumdan etkilenmemektedir.
 9. **Görev kapsamı.** Sistem yalnızca normal / zatürre ayrımı yapar. Bakteriyel / viral ayrımı veya diğer akciğer hastalıkları kapsam dışındadır. Görüntüler 224×224 piksele küçültüldüğü için ince ayrıntılar kaybolabilir.
 
 ---

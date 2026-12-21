@@ -52,7 +52,10 @@ pneumonia-detection-cxr/
 │   ├── 04_gradcam.ipynb
 │   ├── 05_demo.ipynb
 │   ├── 06_ablasyon.ipynb
+│   ├── 07_karsilastirma.ipynb
+│   ├── 08_test.ipynb
 │   └── 09_web_arayuz.ipynb
+├── sunum/             # proje sunum sitesi (yerelde çalışır)
 ├── frontend/          # web arayüzü (HTML, CSS, JavaScript)
 ├── data.py            # veri indirme, hasta bazlı bölünme, ön işleme (herkes bunu kullanır)
 ├── train.py           # ortak eğitim döngüsü ve deney günlüğü (baseline, transfer, ablasyon)
@@ -71,7 +74,7 @@ pneumonia-detection-cxr/
 
 1. Depoyu klonlayın veya notebook'ları Google Colab'a yükleyin.
 2. Kaggle hesabınızdan API anahtarı (`kaggle.json`) alın.
-3. Notebook'ları sırayla çalıştırın: `01` → `02` → `03` → `04` → `05`. Ablasyon (`06`) en iyi transfer modeli seçildikten sonra çalıştırılır.
+3. Notebook'ları sırayla çalıştırın: `01` → `02` → `03` → `04` → `05`. Ablasyon (`06`) en iyi transfer modeli seçildikten sonra çalıştırılır. `07` modelleri doğrulama setinde karşılaştırır, `08` test sonuçlarını üretir.
 4. Gerekli paketler: `pip install -r requirements.txt`
 5. Demo için `05_demo.ipynb` çalıştırılır; Gradio paylaşılabilir bir link üretir.
 6. Web arayüzü için `09_web_arayuz.ipynb` çalıştırılır; herkese açık bir `https://….trycloudflare.com` adresi yazdırır.
@@ -99,16 +102,32 @@ Röntgen yüklenir; tahmin, zatürre olasılığı (karar eşiğiyle birlikte) v
 
 ## Sonuçlar
 
-_Final sonuçlar ve model karşılaştırma tablosu proje sonunda eklenecek._
+Final model, doğrulama setinde seçilen **ResNet50**'dir. Test seti, modeller ve eşikler dondurulduktan sonra tek seferde değerlendirildi (`08_test.ipynb`).
+
+**Test seti (624 görüntü)**
+
+| Model | Eşik | Accuracy | Precision | Recall | F1 | ROC-AUC | Yanlış alarm (234 normal) | Kaçırılan (390 zatürre) |
+|---|---|---|---|---|---|---|---|---|
+| Baseline CNN | 0,19 | 0,867 | 0,830 | 0,990 | 0,903 | 0,958 | 79 | 4 |
+| **ResNet50** | 0,45 | **0,913** | **0,882** | 0,995 | **0,935** | 0,982 | **52** | 2 |
+| DenseNet121 | 0,11 | 0,880 | 0,840 | **0,997** | 0,912 | **0,991** | 74 | **1** |
+| EfficientNet-B0 | 0,17 | 0,897 | 0,861 | **0,997** | 0,924 | 0,984 | 63 | **1** |
+
+**Doğrulama seti (790 görüntü)**
 
 | Model | Accuracy | Precision | Recall | F1 | ROC-AUC | Eğitim süresi |
 |---|---|---|---|---|---|---|
-| Baseline CNN | | | | | | |
-| ResNet50 | | | | | | |
-| DenseNet121 | | | | | | |
-| EfficientNet-B0 | | | | | | |
+| Baseline CNN | 0,952 | 0,958 | 0,978 | 0,968 | 0,988 | 38,5 dk* |
+| **ResNet50** | 0,986 | 0,992 | 0,990 | 0,991 | 0,997 | 9,4 dk |
+| DenseNet121 | 0,976 | 0,980 | 0,988 | 0,984 | 0,997 | 12,4 dk |
+| EfficientNet-B0 | 0,981 | 0,985 | 0,990 | 0,987 | 0,996 | 9,7 dk |
+
+\* Görüntü önbelleği eklenmeden önce eğitildi; diğer sürelerle doğrudan karşılaştırılamaz.
+
+Test setinde zatürre yakalama oranı korunurken yanlış alarmlar belirgin biçimde arttı. Ayrıntılı yorum rapordadır.
 
 ## Sınırlılıklar
 
 - Sistem tıbbi teşhis aracı değildir.
+- Final model test setindeki normal görüntülerin %22'sinde yanlış alarm vermiştir.
 - Tek bir veri setiyle eğitilmiştir; başka hastanelerdeki görüntülerde başarısı düşebilir.

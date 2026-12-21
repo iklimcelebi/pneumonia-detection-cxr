@@ -248,7 +248,7 @@ select { width: 100%; font: inherit; padding: 8px 10px; border-radius: 8px; bord
         <li>Kaggle "Chest X-Ray Images (Pneumonia)", Kermany ve ark. (2018); 1-5 yaş arası çocuklar.</li>
         <li>Hazır doğrulama klasörü yalnızca 16 görüntü. Bu yüzden eğitim verisinden <b>hasta numarasına göre</b> yeni bir doğrulama seti ayrıldı: aynı hasta iki tarafta birden yer almaz.</li>
         <li>Zatürre, normalin yaklaşık <b>3 katı</b>. Bu yüzden <b>sınıf ağırlıklı kayıp</b> kullanıldı; başarı yalnızca doğrulukla değil, F1 ile ölçüldü.</li>
-        <li>Test setine yalnızca en sonda, bir kez dokunulur.</li>
+        <li>Test seti, model ve eşikler seçildikten sonra bir kez değerlendirildi.</li>
       </ul>
     </div>
     <div class="card" id="chart-split"></div>
@@ -275,7 +275,7 @@ select { width: 100%; font: inherit; padding: 8px 10px; border-radius: 8px; bord
 <section class="slide" id="sonuclar" data-title="Sonuçlar">
   <div class="wrap">
     <div class="kicker">Sonuçlar · doğrulama seti (790 görüntü)</div>
-    <h2>En iyi model hataları 38'den 11'e indirdi</h2>
+    <h2>Doğrulamada en iyi model hataları 38'den 11'e indirdi</h2>
     <div class="grid3" id="stats" style="margin:20px 0"></div>
     <div class="grid2">
       <div class="card" id="chart-errors"></div>
@@ -285,25 +285,39 @@ select { width: 100%; font: inherit; padding: 8px 10px; border-radius: 8px; bord
         <div class="tscroll" id="table-metrics"></div>
       </div>
     </div>
-    <div class="grid2" style="margin-top:20px">
-      <div id="test-block"></div>
-      <div id="ablation-block"></div>
-    </div>
+    <div style="margin-top:20px" id="ablation-block"></div>
   </div>
 </section>
 
 <!-- 6 -->
+<section class="slide" id="test" data-title="Test">
+  <div class="wrap">
+    <div class="kicker">Sonuçlar · test seti (624 görüntü)</div>
+    <h2>Zatürreyi yakalıyor, ama normallerde fazla alarm veriyor</h2>
+    <div class="grid3" id="test-stats" style="margin:20px 0"></div>
+    <div class="grid2">
+      <div class="card" id="chart-far"></div>
+      <div id="test-block"></div>
+    </div>
+    <div class="grid2" style="margin-top:20px">
+      <div><h3>Neden düştü?</h3><p class="muted">Dört modelde de aynı yönde: yakalama oranı korundu, yanlış alarmlar arttı. Test setindeki normal görüntüler eğitimdekilerden farklı olabilir; kesin neden belirlenemedi.</p></div>
+      <div><h3>Neden düzeltmedik?</h3><p class="muted">Eşiği test sonucuna bakarak değiştirmek başarıyı yapay olarak yükseltirdi. Gerçek kullanımda eşik, sistemin çalışacağı kurumun verisiyle yeniden ayarlanmalı.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 -->
 <section class="slide" id="hata" data-title="Hata analizi">
   <div class="wrap">
-    <div class="kicker">Hata analizi</div>
-    <h2>Hatalar rastgele değil: iki alt grupta toplanıyor</h2>
+    <div class="kicker">Hata analizi · doğrulama seti</div>
+    <h2>Yanlış alarmlar bir alt grupta toplanıyor</h2>
     <div class="grid2" style="margin-top:20px">
       <div class="card" id="chart-fp"></div>
       <div class="card" id="chart-fn"></div>
     </div>
     <div class="grid2" style="margin-top:20px">
-      <div><h3>NORMAL2 yanlılığı</h3><p class="muted">Üç transfer modelinde de yanlış alarmların tamamı <b>NORMAL2</b> önekli görüntülerden geliyor. Farklı mimarilerde aynı örüntü: neden büyük olasılıkla modelde değil, verinin kaynağında.</p></div>
-      <div><h3>Viral zatürre daha zor</h3><p class="muted">ResNet50 bakteriyel zatürrelerin hiçbirini kaçırmıyor, viral zatürrelerin %2,9'unu kaçırıyor (p = 0,002). Viral zatürre röntgende daha silik bulgular verir.</p></div>
+      <div><h3>NORMAL2 yanlılığı: testte de var</h3><p class="muted">Dört modelde de yanlış alarmlar <b>NORMAL2</b> önekli görüntülerde daha sık. Testte ResNet50 için NORMAL2 %26,7, diğer normaller %11,6 (p = 0,015). Nedeni büyük olasılıkla verinin kaynağında.</p></div>
+      <div><h3>Viral zatürre: testte doğrulanmadı</h3><p class="muted">Doğrulamada ResNet50'nin kaçırdığı 6 zatürrenin hepsi viraldi. Testte ise 148 viral zatürrenin tamamını yakaladı. Az sayıda hataya dayanan bulgular genellenemez.</p></div>
     </div>
   </div>
 </section>
@@ -364,7 +378,8 @@ select { width: 100%; font: inherit; padding: 8px 10px; border-radius: 8px; bord
       <ul class="clean">
         <li><b>Tıbbi teşhis aracı değildir</b>, klinik olarak doğrulanmamıştır.</li>
         <li>Tek merkez, yalnızca çocuk hastalar: başka hastanelerde ve yetişkinlerde başarı düşebilir.</li>
-        <li>NORMAL2 grubundaki yanlılığın nedeni bilinmiyor.</li>
+        <li>Testte normal görüntülerin %22'sinde yanlış alarm var; NORMAL2 yanlılığının nedeni bilinmiyor.</li>
+        <li>Testteki zatürre görüntülerinin çoğunda hasta numarası eğitim ya da doğrulamada da geçiyor; aynı hastalar olup olmadığı bilinmiyor.</li>
         <li>Doğrulama seti 790 görüntü; modeller arasındaki küçük farklar temkinle yorumlanmalı.</li>
         <li>Grad-CAM niteliksel bilgi verir; lezyon işaretlemesi olmadan nicel olarak doğrulanamaz.</li>
       </ul>
@@ -404,11 +419,13 @@ const DATA = {
     densenet121:     { IM: 0, NORMAL2: 12, bacteria: 1, virus: 6 },
     efficientnet_b0: { IM: 0, NORMAL2: 9,  bacteria: 1, virus: 5 },
   },
-  // Test seti sonuçları gelince doldurun, ör.:
-  // test: [{ id: "resnet50", name: "ResNet50", acc: 0.93, prec: 0.92, rec: 0.97, f1: 0.94, auc: 0.97 }, ...]
-  test: null,
-  // Ablasyon sonuçları gelince doldurun, ör.:
-  // ablation: [{ name: "Referans (hepsi açık)", f1: 0.991 }, { name: "Augmentation kapalı", f1: 0.985 }, ...]
+  // test seti (624 görüntü: 234 normal, 390 zatürre), 08_test
+  test: [
+    { id: "baseline",        name: "Baseline CNN",    acc: 0.8670, prec: 0.8301, rec: 0.9897, f1: 0.9029, auc: 0.9579, fp: 79, fn: 4 },
+    { id: "resnet50",        name: "ResNet50",        acc: 0.91346, prec: 0.8818, rec: 0.9949, f1: 0.9349, auc: 0.9820, fp: 52, fn: 2 },
+    { id: "densenet121",     name: "DenseNet121",     acc: 0.8798, prec: 0.8402, rec: 0.9974, f1: 0.9121, auc: 0.9914, fp: 74, fn: 1 },
+    { id: "efficientnet_b0", name: "EfficientNet-B0", acc: 0.8974, prec: 0.8606, rec: 0.9974, f1: 0.9240, auc: 0.9840, fp: 63, fn: 1 },
+  ],
   ablation: [
     { name: "Referans", f1: 0.9906 },
     { name: "Augmentation kapalı", f1: 0.9932 },
@@ -499,7 +516,8 @@ function stats() {
     ["Recall (zatürre)", fmt(m.rec), `kaçırılan zatürre oranı ${pct(1 - m.rec)}`],
   ];
   $("#stats").append(...tiles.map(([l, v, s]) => el("div", { class: "card stat" }, el("div", { class: "label" }, l), el("div", { class: "value" }, v), el("div", { class: "sub" }, s))));
-  $("#goal-f1").textContent = `Doğrulamada ${fmt(m.f1)} (${m.name})`;
+  const t = DATA.test.find(x => x.id === DATA.selected);
+  $("#goal-f1").textContent = `Testte ${fmt(t.f1)} (${m.name})`;
 }
 function errorsChart() {
   const box = $("#chart-errors");
@@ -526,6 +544,30 @@ function metricsTable() {
   t.append(tb);
   $("#table-metrics").append(t);
 }
+function testSlide() {
+  const N = DATA.split[2].normal, P = DATA.split[2].pneu, vN = DATA.split[1].normal;
+  const t = DATA.test.find(x => x.id === DATA.selected), v = byId[DATA.selected];
+  const tiles = [
+    ["Test F1 (" + v.name + ")", fmt(t.f1), `doğrulamada ${fmt(v.f1)}`],
+    ["Yakalanan zatürre", `${P - t.fn} / ${P}`, `recall ${fmt(t.rec)}`],
+    ["Yanlış alarm", `${t.fp} / ${N}`, `normal görüntülerin ${pct(t.fp / N)}'si`],
+  ];
+  $("#test-stats").append(...tiles.map(([l, x, s]) => el("div", { class: "card stat" }, el("div", { class: "label" }, l), el("div", { class: "value" }, x), el("div", { class: "sub" }, s))));
+  const box = $("#chart-far"), scaleMax = 0.40;
+  box.append(el("div", { class: "chart-title" }, "Yanlış alarm oranı"), el("div", { class: "chart-sub" }, "Zatürre denilen normal görüntüler · az olan iyi"),
+    legend([["--s1", "Doğrulama"], ["--s2", "Test"]]));
+  const g = el("div", { class: "hbar" });
+  const rows = DATA.test.map(m => { const s = DATA.subgroups[m.id]; return [m.name, s.IM + s.NORMAL2, m.fp]; });
+  for (const [name, a, b] of rows) {
+    const tr = el("div", { class: "track grouped" });
+    [[a, vN, "--s1", "Doğrulama"], [b, N, "--s2", "Test"]].forEach(([k, n, c, l]) => tr.append(el("div", { class: "bar-line" },
+      el("div", { class: "seg end", style: `width:${100 * k / n / scaleMax}%;background:var(${c})`, "data-tip": `${name} · ${l}: ${k} / ${n} (${pct(k / n)})` }),
+      el("span", { class: "tip-label num" }, pct(k / n)))));
+    g.append(el("div", { class: "rl" }, name), tr);
+  }
+  box.append(g, axis(scaleMax * 100, 4, "%"),
+    tableView(["Model", "Doğrulama", "Test"], rows.map(([n, a, b]) => [n, `${a} / ${vN}`, `${b} / ${N}`])));
+}
 function testAndAblation() {
   const tb = $("#test-block"), ab = $("#ablation-block");
   if (DATA.test) {
@@ -542,8 +584,8 @@ function testAndAblation() {
   if (DATA.ablation) {
     ab.className = "card";
     ab.append(el("div", { class: "chart-title" }, "Ablasyon (ResNet50)"), el("div", { class: "chart-sub" }, "Her deneyde tek bir ayar değiştirildi"),
-      el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Deney"), el("th", {}, "Doğrulama F1"))),
-        el("tbody", {}, DATA.ablation.map(a => el("tr", {}, el("td", {}, a.name), el("td", {}, fmt(a.f1)))))));
+      el("div", { class: "tscroll" }, el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Deney"), DATA.ablation.map(a => el("th", {}, a.name)))),
+        el("tbody", {}, el("tr", {}, el("td", {}, "Doğrulama F1"), DATA.ablation.map(a => el("td", {}, fmt(a.f1))))))));
   } else {
     ab.className = "placeholder";
     ab.innerHTML = "<b>Ablasyon</b><br>ResNet50 üzerinde augmentation, sınıf ağırlığı ve öğrenme oranının etkisi (devam ediyor).";
@@ -576,9 +618,10 @@ function subgroupChart(id, title, sub, keys, labels) {
 function summary() {
   const m = byId[DATA.selected], b = byId.baseline;
   const items = [
-    `Dört model aynı hasta bazlı doğrulama setinde karşılaştırıldı; ${m.name} ${int(DATA.valTotal)} görüntünün yalnızca ${m.errors}'inde hata yaptı (F1 ${fmt(m.f1)}).`,
-    `Transfer öğrenme, baseline'a göre hata sayısını ${b.errors}'den ${m.errors}'e indirdi.`,
-    "Hata analizi iki tutarlı zayıflık gösterdi: NORMAL2 kaynaklı yanlış alarmlar ve viral zatürre.",
+    `Dört model aynı hasta bazlı doğrulama setinde karşılaştırıldı; ${m.name} ${int(DATA.valTotal)} görüntünün ${m.errors}'inde hata yaptı (F1 ${fmt(m.f1)}).`,
+    `Test setinde ${m.name} F1 ${fmt(DATA.test.find(x => x.id === m.id).f1)} ile hedefi (0,90) geçti: 390 zatürrenin 388'ini yakaladı, 234 normalin 52'sinde yanlış alarm verdi.`,
+    `Transfer öğrenme, baseline'a göre hata sayısını doğrulamada ${b.errors}'den ${m.errors}'e, testte 83'ten 54'e indirdi.`,
+    "Yanlış alarmlar hem doğrulamada hem testte NORMAL2 görüntülerinde yoğunlaştı.",
     "Grad-CAM, ResNet50'nin akciğer alanlarına baktığını; hiçbir modelin \"R\" işaretine dayanmadığını gösterdi.",
   ];
   $("#summary").append(...items.map(t => el("li", {}, t)));
@@ -711,7 +754,7 @@ file.addEventListener("change", async () => { if (file.files[0]) run(await toDat
 drop.addEventListener("drop", async e => { const f = e.dataTransfer.files[0]; if (f) run(await toDataURL(f)); });
 
 /* ---------- başlat ---------- */
-splitChart(); stats(); errorsChart(); metricsTable(); testAndAblation();
+splitChart(); stats(); errorsChart(); metricsTable(); testSlide(); testAndAblation();
 subgroupChart("chart-fp", "Yanlış alarm oranı (normal görüntüler)", "Dosya adı önekine göre iki grup", ["IM", "NORMAL2"], ["IM", "NORMAL2"]);
 subgroupChart("chart-fn", "Kaçırılan zatürre oranı", "Zatürre türüne göre", ["bacteria", "virus"], ["Bakteriyel", "Viral"]);
 summary(); initDemo();
