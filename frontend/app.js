@@ -71,6 +71,8 @@
     const device = health.device === 'cuda' ? 'GPU' : 'CPU';
     setStatus('ok', `${health.model} · ${device}`);
     $('model-name').textContent = health.model;
+    if (health.disclaimer) $('data-note').textContent = health.disclaimer;
+    if (health.training) $('train-note').textContent = health.training;
     const test = health.test_metrics || {};
     renderMetrics(test.n ? test : (health.val_metrics || {}), Boolean(test.n));
     loadExamples();
@@ -97,8 +99,9 @@
     $('metrics-note').textContent = m.n ? `(${m.n.toLocaleString('tr-TR')} görüntü, eğitimde kullanılmadı)` : '';
     $('metrics-title').textContent = isTest ? 'Test setindeki başarı' : 'Doğrulama setindeki başarı';
     if (isTest) {
-      $('metrics-plain').textContent = `${m.pneumonia} zatürre röntgeninin ${m.caught} tanesini yakaladı; ` +
-        `${m.normal} normal röntgenin ${m.false_alarms} tanesinde yanlış alarm verdi.`;
+      $('metrics-plain').textContent = m.plain ||
+        (`${m.pneumonia} zatürre röntgeninin ${m.caught} tanesini yakaladı; ` +
+         `${m.normal} normal röntgenin ${m.false_alarms} tanesinde yanlış alarm verdi.`);
       $('metrics-plain').hidden = false;
     }
     $('metrics').hidden = false;

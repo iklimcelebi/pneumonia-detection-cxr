@@ -54,7 +54,8 @@ pneumonia-detection-cxr/
 │   ├── 06_ablasyon.ipynb
 │   ├── 07_karsilastirma.ipynb
 │   ├── 08_test.ipynb
-│   └── 09_web_arayuz.ipynb
+│   ├── 09_web_arayuz.ipynb
+│   └── 10_genel_model.ipynb   # ek: çocuk + yetişkin (RSNA) modeli, raporda yok
 ├── sunum/             # proje sunum sitesi (yerelde çalışır)
 ├── frontend/          # web arayüzü (HTML, CSS, JavaScript)
 ├── data.py            # veri indirme, hasta bazlı bölünme, ön işleme (herkes bunu kullanır)
@@ -99,6 +100,7 @@ Röntgen yüklenir; tahmin, zatürre olasılığı (karar eşiğiyle birlikte) v
 - Colab'da `09_web_arayuz.ipynb` sunucuyu ve sayfayı başlatır; Cloudflare geçici tüneli herkese açık bir adres verir.
 - Windows'ta: `resnet50.pth` dosyası `sunum/modeller/` klasöründeyken `pnomonet_baslat.bat` dosyasına çift tıklanır (`.venv` ortamı gerekir)
 - Yerelde: `python api.py --weights resnet50.pth` → http://127.0.0.1:8000
+- Çocuk + yetişkin modeli (`10_genel_model.ipynb`): `resnet50_genel.pth` ve `resnet50_genel.json` aynı klasördeyken `python api.py --weights resnet50_genel.pth`. Model adı, eşik, test sonuçları ve sayfadaki açıklama `.json`'dan okunur.
 - Sayfa başka bir yerden (ör. GitHub Pages) açılırsa sağ üstteki durum düğmesinden sunucu adresi girilir.
 
 ## Sonuçlar

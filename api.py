@@ -13,11 +13,16 @@ Uç noktalar:
 
 Colab'da 09_web_arayuz.ipynb ile başlatılır. Yerelde (test için):
     python api.py --weights models/resnet50.pth
+
+Model bilgisi: ağırlık dosyasının yanında aynı adlı bir .json varsa (ör. resnet50_genel.pth ->
+resnet50_genel.json, 10_genel_model.ipynb üretir) model adı, eşik, test sonuçları ve sayfadaki
+açıklama metinleri oradan okunur. Yoksa rapordaki final model (ResNet50, eşik 0,45) varsayılır.
 """
 
 import argparse
 import base64
 import io
+import json
 import os
 import threading
 import time
@@ -77,8 +82,22 @@ def find_examples(data_dir, per_class=3):
     return examples
 
 
-def create_app(arch, weights_path, threshold, device=None, data_dir=None, val_metrics=None):
+def load_model_info(weights_path):
+    """Ağırlık dosyasının yanındaki .json (varsa): name, threshold, test_metrics, disclaimer, training."""
+    path = Path(weights_path).with_suffix(".json")
+    if path.is_file():
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    return {}
+
+
+def create_app(arch, weights_path, threshold=None, device=None, data_dir=None, val_metrics=None, info=None):
     device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+    info = load_model_info(weights_path) if info is None else info
+    if threshold is None:
+        threshold = info.get("threshold", 0.45)
+    # Rapordaki test sonuçları yalnızca rapordaki modelin kendisi (ör. resnet50.pth) için gösterilir
+    test_metrics = info.get("test_metrics") or (TEST_METRICS.get(arch, {}) if Path(weights_path).stem == arch else {})
     model = load_model(arch, weights_path, device)
     gradcam = GradCAM(model)
     lock = threading.Lock()       # Grad-CAM hook'ları aynı anda tek isteğe hizmet edebilir
@@ -92,9 +111,10 @@ def create_app(arch, weights_path, threshold, device=None, data_dir=None, val_me
 
     @app.get("/api/health")
     def health():
-        return {"status": "ok", "arch": arch, "model": ARCH_NAMES.get(arch, arch),
+        return {"status": "ok", "arch": arch, "model": info.get("name") or ARCH_NAMES.get(arch, arch),
                 "threshold": threshold, "device": device, "val_metrics": val_metrics or {},
-                "test_metrics": TEST_METRICS.get(arch, {})}
+                "test_metrics": test_metrics,
+                "disclaimer": info.get("disclaimer"), "training": info.get("training")}
 
     @app.get("/api/examples")
     def list_examples():
@@ -158,7 +178,8 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="PnömoNet web arayüzü (yerel test)")
     ap.add_argument("--arch", default="resnet50")
     ap.add_argument("--weights", required=True)
-    ap.add_argument("--threshold", type=float, default=0.45)
+    ap.add_argument("--threshold", type=float, default=None,
+                    help="verilmezse model .json'undaki eşik, o da yoksa 0,45")
     ap.add_argument("--data-dir", default=None, help="test/NORMAL ve test/PNEUMONIA içeren klasör")
     ap.add_argument("--port", type=int, default=8000)
     args = ap.parse_args()
