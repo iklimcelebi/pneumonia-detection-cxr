@@ -11,3 +11,6 @@ grad-cam
 gradio
 kaggle
 tqdm
+fastapi
+uvicorn
+python-multipart
