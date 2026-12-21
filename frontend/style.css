@@ -203,6 +203,7 @@ code { font: .9em ui-monospace, SFMono-Regular, Consolas, monospace; background:
 .metrics h3 { font-size: 1rem; margin-bottom: 14px; }
 .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin: 0; }
 .metric-grid div { background: var(--surface-2); border-radius: 10px; padding: 12px 14px; }
+.metrics-plain { margin: 14px 0 0; color: var(--ink-2); }
 .metric-grid dt { font-size: .8rem; color: var(--ink-2); }
 .metric-grid dd { margin: 2px 0 0; font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 

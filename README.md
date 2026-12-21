@@ -92,11 +92,12 @@ Röntgen yüklenir; tahmin, zatürre olasılığı (karar eşiğiyle birlikte) v
 
 | Uç nokta | Açıklama |
 |---|---|
-| `GET /api/health` | Model adı, karar eşiği, cihaz, doğrulama metrikleri |
+| `GET /api/health` | Model adı, karar eşiği, cihaz, doğrulama ve test metrikleri |
 | `GET /api/examples` | Test klasöründen örnek röntgenler |
 | `POST /api/predict` | Yüklenen röntgen için tahmin, olasılıklar ve şeffaf ısı haritası (PNG) |
 
 - Colab'da `09_web_arayuz.ipynb` sunucuyu ve sayfayı başlatır; Cloudflare geçici tüneli herkese açık bir adres verir.
+- Windows'ta: `resnet50.pth` dosyası `sunum/modeller/` klasöründeyken `pnomonet_baslat.bat` dosyasına çift tıklanır (`.venv` ortamı gerekir)
 - Yerelde: `python api.py --weights resnet50.pth` → http://127.0.0.1:8000
 - Sayfa başka bir yerden (ör. GitHub Pages) açılırsa sağ üstteki durum düğmesinden sunucu adresi girilir.
 

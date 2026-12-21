@@ -71,7 +71,8 @@
     const device = health.device === 'cuda' ? 'GPU' : 'CPU';
     setStatus('ok', `${health.model} · ${device}`);
     $('model-name').textContent = health.model;
-    renderMetrics(health.val_metrics || {});
+    const test = health.test_metrics || {};
+    renderMetrics(test.n ? test : (health.val_metrics || {}), Boolean(test.n));
     loadExamples();
   }
 
@@ -80,7 +81,7 @@
     '%' + (x * 100).toLocaleString('tr-TR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
   const dec = (x) => x.toLocaleString('tr-TR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 
-  function renderMetrics(m) {
+  function renderMetrics(m, isTest) {
     const items = [
       ['F1 (zatürre)', m.f1], ['Recall', m.recall], ['Precision', m.precision], ['ROC-AUC', m.roc_auc],
     ].filter(([, v]) => typeof v === 'number');
@@ -94,6 +95,12 @@
       return div;
     }));
     $('metrics-note').textContent = m.n ? `(${m.n.toLocaleString('tr-TR')} görüntü, eğitimde kullanılmadı)` : '';
+    $('metrics-title').textContent = isTest ? 'Test setindeki başarı' : 'Doğrulama setindeki başarı';
+    if (isTest) {
+      $('metrics-plain').textContent = `${m.pneumonia} zatürre röntgeninin ${m.caught} tanesini yakaladı; ` +
+        `${m.normal} normal röntgenin ${m.false_alarms} tanesinde yanlış alarm verdi.`;
+      $('metrics-plain').hidden = false;
+    }
     $('metrics').hidden = false;
   }
 

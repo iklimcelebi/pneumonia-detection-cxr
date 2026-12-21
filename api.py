@@ -37,6 +37,9 @@ from models import load_model
 
 FRONTEND_DIR = Path(__file__).resolve().parent / "frontend"
 MAX_UPLOAD_MB = 15
+# Test seti sonuçları (08_test, 624 görüntü); sayfada gösterilir
+TEST_METRICS = {"resnet50": {"f1": 0.9349, "recall": 0.9949, "precision": 0.8818, "roc_auc": 0.9820, "n": 624,
+                             "caught": 388, "pneumonia": 390, "false_alarms": 52, "normal": 234}}
 HEATMAP_MAX_SIDE = 768        # ısı haritası PNG'sinin en uzun kenarı (piksel)
 ARCH_NAMES = {"baseline": "Baseline CNN", "resnet50": "ResNet50",
               "densenet121": "DenseNet121", "efficientnet_b0": "EfficientNet-B0"}
@@ -90,7 +93,8 @@ def create_app(arch, weights_path, threshold, device=None, data_dir=None, val_me
     @app.get("/api/health")
     def health():
         return {"status": "ok", "arch": arch, "model": ARCH_NAMES.get(arch, arch),
-                "threshold": threshold, "device": device, "val_metrics": val_metrics or {}}
+                "threshold": threshold, "device": device, "val_metrics": val_metrics or {},
+                "test_metrics": TEST_METRICS.get(arch, {})}
 
     @app.get("/api/examples")
     def list_examples():
