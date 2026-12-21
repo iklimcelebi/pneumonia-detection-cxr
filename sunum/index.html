@@ -159,7 +159,8 @@ figcaption { font-size: .85rem; color: var(--ink-2); margin-top: 8px; }
 .imgmissing { border: 1px dashed var(--axis); border-radius: 10px; padding: 28px 16px; text-align: center; color: var(--ink-2); font-size: .9rem; }
 .gc-layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr); gap: 24px; align-items: start; }
 @media (max-width: 860px) { .gc-layout { grid-template-columns: 1fr; } }
-.gc-fig { max-height: 76vh; overflow: auto; border-radius: 10px; }
+.gc-fig img { width: auto; max-width: 100%; max-height: 78vh; margin: 0 auto; }
+.gc-fig figcaption { text-align: center; }
 
 /* demo */
 .demo { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 20px; align-items: start; }
@@ -326,8 +327,8 @@ select { width: 100%; font: inherit; padding: 8px 10px; border-radius: 8px; bord
 <section class="slide" id="gradcam" data-title="Grad-CAM">
   <div class="wrap gc-layout">
     <figure class="gc-fig">
-      <img src="img/gradcam_karsilastirma.png" alt="Aynı röntgenlerde dört modelin Grad-CAM ısı haritası" data-missing="sunum/img/gradcam_karsilastirma.png">
-      <figcaption>Aynı röntgenlerde dört modelin Grad-CAM haritası. İlk dört satır baseline'ın yanlış bildiği görüntüler.</figcaption>
+      <a href="img/gradcam_karsilastirma.png" target="_blank" title="Büyük halini aç"><img src="img/gradcam_karsilastirma.png" alt="Aynı röntgenlerde dört modelin Grad-CAM ısı haritası" data-missing="sunum/img/gradcam_karsilastirma.png"></a>
+      <figcaption>Aynı röntgenlerde dört modelin Grad-CAM haritası. İlk dört satır baseline'ın yanlış bildiği görüntüler. Büyütmek için tıklayın.</figcaption>
     </figure>
     <div>
       <div class="kicker">Açıklanabilirlik</div>
