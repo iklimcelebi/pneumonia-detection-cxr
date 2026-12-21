@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zatürre tespiti sunumu</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f4f5f7;
+  --surface: #ffffff;
+  --ink: #191919;
+  --ink-2: #666666;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --border: rgba(11,11,11,0.10);
+  --s1: #257de0;
+  --s2: #f47230;
+  --accent: #1b64be;
+  --good: #006c10;
+  --good-mark: #0aac23;
+  --bad: #c0302f;
+  --bad-mark: #dc3c3d;
+  --chip: #eef3fb;
+  --shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+    --s1: #338ced; --s2: #e76624; --accent: #6aabf1; --good: #53c556; --good-mark: #0aac23;
+    --bad: #eb6263; --bad-mark: #dc3c3d; --chip: #1f2a3a; --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+  --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+  --s1: #338ced; --s2: #e76624; --accent: #6aabf1; --good: #53c556; --good-mark: #0aac23;
+  --bad: #eb6263; --bad-mark: #dc3c3d; --chip: #1f2a3a; --shadow: none;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-snap-type: y proximity; }
+body {
+  margin: 0; background: var(--page); color: var(--ink);
+  font: 17px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+h1, h2, h3 { line-height: 1.2; margin: 0 0 .5em; }
+h1 { font-size: clamp(2rem, 5vw, 3.4rem); letter-spacing: -0.02em; }
+h2 { font-size: clamp(1.6rem, 3.4vw, 2.3rem); letter-spacing: -0.01em; }
+h3 { font-size: 1.05rem; }
+p { margin: 0 0 .8em; }
+.muted { color: var(--ink-2); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* üst çubuk */
+.topbar {
+  position: fixed; inset: 0 0 auto 0; z-index: 10; height: 52px;
+  display: flex; align-items: center; gap: 16px; padding: 0 20px;
+  background: color-mix(in srgb, var(--page) 88%, transparent);
+  backdrop-filter: blur(8px); border-bottom: 1px solid var(--border);
+}
+.topbar .brand { font-weight: 600; font-size: .95rem; white-space: nowrap; }
+.dots { display: flex; gap: 8px; margin-left: auto; }
+.dots a { width: 10px; height: 10px; border-radius: 50%; background: var(--axis); display: block; }
+.dots a.on { background: var(--accent); transform: scale(1.25); }
+.topbar button {
+  border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+  border-radius: 8px; padding: 5px 10px; font: inherit; font-size: .85rem; cursor: pointer;
+}
+
+/* bölümler = slaytlar */
+.slide {
+  min-height: 100vh; padding: 84px 16px 48px; scroll-snap-align: start;
+  display: flex; align-items: center;
+}
+.wrap { width: 100%; max-width: 1120px; margin: 0 auto; }
+.kicker { text-transform: uppercase; letter-spacing: .08em; font-size: .78rem; font-weight: 600; color: var(--accent); margin-bottom: .6em; }
+.lead { font-size: 1.2rem; color: var(--ink-2); max-width: 46em; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px; box-shadow: var(--shadow); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+ul.clean { margin: 0; padding-left: 1.1em; }
+ul.clean li { margin-bottom: .45em; }
+.warn {
+  display: inline-flex; gap: 10px; align-items: flex-start; margin-top: 28px;
+  border: 1px solid var(--border); border-left: 4px solid var(--bad-mark);
+  background: var(--surface); padding: 12px 16px; border-radius: 10px; max-width: 46em;
+}
+
+/* başlık slaytı */
+.team { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 28px; }
+.person { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; min-width: 240px; }
+.person b { display: block; }
+.hint { margin-top: 36px; font-size: .9rem; }
+kbd { border: 1px solid var(--axis); border-bottom-width: 2px; border-radius: 5px; padding: 0 6px; font: inherit; font-size: .85em; }
+
+/* hedef kutuları */
+.goal .val { font-size: 2rem; font-weight: 600; margin: 6px 0 2px; }
+.badge { display: inline-flex; gap: 6px; align-items: center; font-size: .85rem; font-weight: 600; color: var(--good); }
+.badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--good-mark); }
+
+/* stat kutuları */
+.stat .label { font-size: .9rem; color: var(--ink-2); }
+.stat .value { font-size: 2.2rem; font-weight: 600; line-height: 1.15; }
+.stat .sub { font-size: .85rem; color: var(--ink-2); }
+
+/* akış */
+.flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; counter-reset: step; }
+.step { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 14px 14px; }
+.step::before { counter-increment: step; content: counter(step); position: absolute; top: -11px; left: 14px;
+  width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-size: .78rem; font-weight: 600;
+  display: grid; place-items: center; }
+.step h3 { margin-top: 4px; }
+.step p { font-size: .9rem; color: var(--ink-2); margin: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip { background: var(--chip); border-radius: 999px; padding: 2px 10px; font-size: .82rem; }
+
+/* grafikler */
+.chart-title { font-weight: 600; margin-bottom: 2px; }
+.chart-sub { font-size: .85rem; color: var(--ink-2); margin-bottom: 14px; }
+.legend { display: flex; gap: 16px; font-size: .85rem; color: var(--ink-2); margin-bottom: 12px; flex-wrap: wrap; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.hbar { display: grid; grid-template-columns: minmax(90px, 140px) 1fr; align-items: center; gap: 4px 12px; }
+.hbar .rl { font-size: .9rem; text-align: right; color: var(--ink); line-height: 1.2; }
+.hbar .rl small { display: block; color: var(--ink-2); font-size: .75rem; }
+.track { position: relative; height: 24px; display: flex; gap: 2px; align-items: center;
+  background-image: linear-gradient(to right, var(--grid) 1px, transparent 1px); background-size: 25% 100%; }
+.track.grouped { height: auto; flex-direction: column; align-items: stretch; gap: 3px; padding: 4px 0; }
+.track.grouped .bar-line { display: flex; align-items: center; height: 14px; }
+.seg { height: 24px; position: relative; display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: .8rem; font-weight: 600; white-space: nowrap; min-width: 2px; cursor: default; }
+.track.grouped .seg { height: 14px; }
+.seg.end { border-radius: 0 4px 4px 0; }
+.seg .in { padding: 0 6px; }
+.tip-label { font-size: .82rem; color: var(--ink); margin-left: 8px; white-space: nowrap; }
+.axisrow { display: grid; grid-template-columns: minmax(90px, 140px) 1fr; gap: 12px; margin-top: 4px; }
+.ticks { position: relative; height: 16px; font-size: .72rem; color: var(--ink-2); border-top: 1px solid var(--axis); }
+.ticks span { position: absolute; transform: translateX(-50%); top: 2px; }
+.ticks span:first-child { transform: none; }
+details.tv { margin-top: 12px; font-size: .85rem; }
+details.tv summary { cursor: pointer; color: var(--ink-2); }
+
+/* tablolar */
+table { border-collapse: collapse; width: 100%; font-size: .92rem; font-variant-numeric: tabular-nums; }
+th, td { padding: 7px 10px; text-align: right; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { font-weight: 600; color: var(--ink-2); font-size: .82rem; }
+tr.hl td { font-weight: 600; background: var(--chip); }
+.tscroll { overflow-x: auto; }
+.placeholder { border: 1px dashed var(--axis); border-radius: 12px; padding: 16px; color: var(--ink-2); font-size: .92rem; }
+
+/* görseller */
+figure { margin: 0; }
+figure img { width: 100%; height: auto; display: block; border-radius: 10px; border: 1px solid var(--border); background: #fff; }
+figcaption { font-size: .85rem; color: var(--ink-2); margin-top: 8px; }
+.imgmissing { border: 1px dashed var(--axis); border-radius: 10px; padding: 28px 16px; text-align: center; color: var(--ink-2); font-size: .9rem; }
+.gc-layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 860px) { .gc-layout { grid-template-columns: 1fr; } }
+.gc-fig { max-height: 76vh; overflow: auto; border-radius: 10px; }
+
+/* demo */
+.demo { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 20px; align-items: start; }
+@media (max-width: 860px) { .demo { grid-template-columns: 1fr; } }
+label.field { display: block; font-size: .85rem; color: var(--ink-2); margin-bottom: 6px; }
+select { width: 100%; font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink); }
+.drop { margin-top: 16px; border: 2px dashed var(--axis); border-radius: 12px; padding: 26px 14px; text-align: center; cursor: pointer; color: var(--ink-2); transition: border-color .15s, background .15s; }
+.drop.over, .drop:hover { border-color: var(--accent); background: var(--chip); }
+.drop b { color: var(--ink); }
+.examples { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 8px; margin-top: 10px; }
+.examples button { padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; cursor: pointer; background: #000; aspect-ratio: 1; }
+.examples button:hover, .examples button.sel { border-color: var(--accent); }
+.examples img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.result .imgs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.result .imgs div { font-size: .82rem; color: var(--ink-2); }
+.result .imgs img { width: 100%; aspect-ratio: 1; object-fit: contain; background: #000; border-radius: 10px; margin-top: 4px; display: block; }
+.verdict { display: flex; align-items: center; gap: 10px; font-size: 1.6rem; font-weight: 600; margin: 16px 0 6px; }
+.verdict .ic { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 1rem; flex: none; }
+.verdict.pos .ic { background: var(--bad-mark); }
+.verdict.neg .ic { background: var(--good-mark); }
+.meter { position: relative; height: 14px; background: var(--grid); border-radius: 7px; margin: 30px 0 8px; }
+.meter .fill { position: absolute; inset: 0 auto 0 0; border-radius: 7px; background: var(--s1); transition: width .4s; }
+.meter .thr { position: absolute; top: -8px; bottom: -8px; border-left: 1.5px dashed var(--ink-2); }
+.meter .thr span { position: absolute; bottom: 100%; left: 0; transform: translateX(-50%); font-size: .75rem; color: var(--ink-2); white-space: nowrap; margin-bottom: 2px; }
+.meter-scale { display: flex; justify-content: space-between; font-size: .72rem; color: var(--ink-2); }
+.note { font-size: .92rem; color: var(--ink-2); margin-top: 14px; }
+.err { color: var(--bad); font-weight: 600; margin-top: 10px; }
+.empty { display: grid; place-items: center; min-height: 300px; color: var(--ink-2); text-align: center; }
+.spinner { width: 28px; height: 28px; border: 3px solid var(--grid); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; margin: 0 auto 10px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* tooltip */
+#tip { position: fixed; z-index: 50; pointer-events: none; background: var(--ink); color: var(--surface);
+  font-size: .82rem; padding: 6px 9px; border-radius: 6px; max-width: 260px; opacity: 0; transition: opacity .1s; }
+#tip.on { opacity: 1; }
+
+@media (forced-colors: active) { .seg { border: 1px solid CanvasText; } }
+@media print { .topbar { display: none; } .slide { min-height: auto; page-break-after: always; } }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">Zatürre Tespiti</div>
+  <nav class="dots" id="dots" aria-label="Bölümler"></nav>
+  <button id="theme" type="button" title="Açık / koyu tema">Tema</button>
+</header>
+
+<main>
+<!-- 1 -->
+<section class="slide" id="baslik" data-title="Başlık">
+  <div class="wrap">
+    <div class="kicker">Derin öğrenme · ders projesi</div>
+    <h1>Göğüs röntgeninden<br>zatürre tespiti</h1>
+    <p class="lead">Göğüs röntgenlerini <b>normal</b> ve <b>zatürre</b> olarak sınıflandıran, kararını <b>Grad-CAM</b> ısı haritasıyla açıklayan bir derin öğrenme sistemi.</p>
+    <div class="team">
+      <div class="person"><b>Beyza</b><span class="muted">Veri hazırlığı, model eğitimi, ince ayar</span></div>
+      <div class="person"><b>İklim</b><span class="muted">Değerlendirme, Grad-CAM, arayüz</span></div>
+    </div>
+    <div class="warn"><span aria-hidden="true">⚠️</span><span><b>Bu sistem tıbbi teşhis aracı değildir.</b> Yalnızca eğitim amaçlıdır ve tek bir veri setiyle eğitilmiştir.</span></div>
+    <p class="hint muted">Bölümler arasında <kbd>↓</kbd> <kbd>↑</kbd> ya da <kbd>Boşluk</kbd> ile geçilir.</p>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="slide" id="problem" data-title="Problem">
+  <div class="wrap">
+    <div class="kicker">Problem ve hedef</div>
+    <h2>Röntgende zatürreyi otomatik ve açıklanabilir biçimde tespit etmek</h2>
+    <p class="lead">Zatürre tanısında göğüs röntgeni yaygın kullanılır, ancak değerlendirme uzman gerektirir. Bir model hem doğru tahmin etmeli hem de kararını neye dayandırdığını göstermelidir.</p>
+    <div class="grid3" style="margin-top:24px">
+      <div class="card goal"><div class="muted">Başarım hedefi</div><div class="val">F1 ≥ 0,90</div><div class="muted" style="font-size:.9rem">zatürre sınıfı için</div><div style="margin-top:10px" class="badge" id="goal-f1"></div></div>
+      <div class="card goal"><div class="muted">Açıklanabilirlik</div><div class="val">Grad-CAM</div><div class="muted" style="font-size:.9rem">model röntgenin neresine bakıyor?</div><div style="margin-top:10px" class="badge">Isı haritaları + hata analizi</div></div>
+      <div class="card goal"><div class="muted">Ürün</div><div class="val">Canlı demo</div><div class="muted" style="font-size:.9rem">röntgen yükle, tahmini ve haritayı gör</div><div style="margin-top:10px" class="badge">Bu sayfanın sonunda</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="slide" id="veri" data-title="Veri">
+  <div class="wrap grid2" style="align-items:center">
+    <div>
+      <div class="kicker">Veri seti</div>
+      <h2>5.856 çocuk göğüs röntgeni</h2>
+      <ul class="clean">
+        <li>Kaggle "Chest X-Ray Images (Pneumonia)", Kermany ve ark. (2018); 1-5 yaş arası çocuklar.</li>
+        <li>Hazır doğrulama klasörü yalnızca 16 görüntü. Bu yüzden eğitim verisinden <b>hasta numarasına göre</b> yeni bir doğrulama seti ayrıldı: aynı hasta iki tarafta birden yer almaz.</li>
+        <li>Zatürre, normalin yaklaşık <b>3 katı</b>. Bu yüzden <b>sınıf ağırlıklı kayıp</b> kullanıldı; başarı yalnızca doğrulukla değil, F1 ile ölçüldü.</li>
+        <li>Test setine yalnızca en sonda, bir kez dokunulur.</li>
+      </ul>
+    </div>
+    <div class="card" id="chart-split"></div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="slide" id="yontem" data-title="Yöntem">
+  <div class="wrap">
+    <div class="kicker">Yöntem</div>
+    <h2>Basit bir CNN'den transfer öğrenmeye</h2>
+    <div class="flow" style="margin-top:28px">
+      <div class="step"><h3>Ön işleme</h3><p>224×224, ImageNet normalizasyonu; eğitimde küçük döndürme, yakınlaştırma, parlaklık değişimi.</p></div>
+      <div class="step"><h3>Modeller</h3><p>Sıfırdan eğitilen bir baseline ve ImageNet ile ön-eğitilmiş üç ağ.</p>
+        <div class="chips"><span class="chip">Baseline CNN</span><span class="chip">ResNet50</span><span class="chip">DenseNet121</span><span class="chip">EfficientNet-B0</span></div></div>
+      <div class="step"><h3>Eşik seçimi</h3><p>Her model için karar eşiği, doğrulama setinde zatürre F1'ini en yükseltecek şekilde seçildi.</p></div>
+      <div class="step"><h3>Değerlendirme</h3><p>Accuracy, precision, recall, F1, ROC-AUC; alt gruplara göre hata analizi.</p></div>
+      <div class="step"><h3>Açıklama</h3><p>Grad-CAM ısı haritaları ve kapatma testi: model doğru yere mi bakıyor?</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="slide" id="sonuclar" data-title="Sonuçlar">
+  <div class="wrap">
+    <div class="kicker">Sonuçlar · doğrulama seti (790 görüntü)</div>
+    <h2>En iyi model hataları 38'den 11'e indirdi</h2>
+    <div class="grid3" id="stats" style="margin:20px 0"></div>
+    <div class="grid2">
+      <div class="card" id="chart-errors"></div>
+      <div class="card">
+        <div class="chart-title">Tüm metrikler</div>
+        <div class="chart-sub">Her model kendi doğrulama eşiğiyle</div>
+        <div class="tscroll" id="table-metrics"></div>
+      </div>
+    </div>
+    <div class="grid2" style="margin-top:20px">
+      <div id="test-block"></div>
+      <div id="ablation-block"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="slide" id="hata" data-title="Hata analizi">
+  <div class="wrap">
+    <div class="kicker">Hata analizi</div>
+    <h2>Hatalar rastgele değil: iki alt grupta toplanıyor</h2>
+    <div class="grid2" style="margin-top:20px">
+      <div class="card" id="chart-fp"></div>
+      <div class="card" id="chart-fn"></div>
+    </div>
+    <div class="grid2" style="margin-top:20px">
+      <div><h3>NORMAL2 yanlılığı</h3><p class="muted">Üç transfer modelinde de yanlış alarmların tamamı <b>NORMAL2</b> önekli görüntülerden geliyor. Farklı mimarilerde aynı örüntü: neden büyük olasılıkla modelde değil, verinin kaynağında.</p></div>
+      <div><h3>Viral zatürre daha zor</h3><p class="muted">ResNet50 bakteriyel zatürrelerin hiçbirini kaçırmıyor, viral zatürrelerin %2,9'unu kaçırıyor (p = 0,002). Viral zatürre röntgende daha silik bulgular verir.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="slide" id="gradcam" data-title="Grad-CAM">
+  <div class="wrap gc-layout">
+    <figure class="gc-fig">
+      <img src="img/gradcam_karsilastirma.png" alt="Aynı röntgenlerde dört modelin Grad-CAM ısı haritası" data-missing="sunum/img/gradcam_karsilastirma.png">
+      <figcaption>Aynı röntgenlerde dört modelin Grad-CAM haritası. İlk dört satır baseline'ın yanlış bildiği görüntüler.</figcaption>
+    </figure>
+    <div>
+      <div class="kicker">Açıklanabilirlik</div>
+      <h2>Model röntgenin neresine bakıyor?</h2>
+      <ul class="clean">
+        <li>Hiçbir model köşedeki <b>"R" işaretine</b> veya yazılara bakmıyor.</li>
+        <li><b>ResNet50</b>'nin dikkati akciğer alanlarında yoğunlaşıyor. Baseline daha çok kalp ve diyafram altına bakıyordu.</li>
+        <li><b>EfficientNet-B0</b>, F1'i yüksek olmasına rağmen sık sık akciğer dışına (üst göğüs, boyun) bakıyor. Yüksek başarı, doğru nedenle karar verildiğini göstermez.</li>
+        <li><b>Kapatma testi:</b> baseline haritalarındaki alt kenar bandı kapatılınca F1 değişmedi (0,968 → 0,972). Bant, Grad-CAM'in bir yan etkisi.</li>
+      </ul>
+      <p class="muted" style="font-size:.88rem">Niteliksel gözlem; uzman işaretlemesiyle doğrulanmadı.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="slide" id="demo" data-title="Canlı demo">
+  <div class="wrap">
+    <div class="kicker">Canlı demo</div>
+    <h2>Bir röntgen yükleyin</h2>
+    <div class="demo" style="margin-top:20px">
+      <div class="card">
+        <label class="field" for="model">Model</label>
+        <select id="model"></select>
+        <div class="drop" id="drop" tabindex="0" role="button" aria-label="Röntgen seç">
+          <b>Röntgeni buraya sürükleyin</b><br>ya da tıklayıp seçin
+          <input type="file" id="file" accept="image/*" hidden>
+        </div>
+        <div id="ex-wrap" style="margin-top:18px">
+          <label class="field">Örnek röntgenler</label>
+          <div class="examples" id="examples"></div>
+        </div>
+        <div id="server-msg" class="err" hidden></div>
+      </div>
+      <div class="card result" id="result">
+        <div class="empty"><div>Tahmin burada görünecek.<br><span style="font-size:.85rem">Model bu bilgisayarda çalışır; internet gerekmez.</span></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 -->
+<section class="slide" id="sinir" data-title="Sınırlılıklar">
+  <div class="wrap grid2">
+    <div>
+      <div class="kicker">Sınırlılıklar</div>
+      <h2>Neyi iddia etmiyoruz?</h2>
+      <ul class="clean">
+        <li><b>Tıbbi teşhis aracı değildir</b>, klinik olarak doğrulanmamıştır.</li>
+        <li>Tek merkez, yalnızca çocuk hastalar: başka hastanelerde ve yetişkinlerde başarı düşebilir.</li>
+        <li>NORMAL2 grubundaki yanlılığın nedeni bilinmiyor.</li>
+        <li>Doğrulama seti 790 görüntü; modeller arasındaki küçük farklar temkinle yorumlanmalı.</li>
+        <li>Grad-CAM niteliksel bilgi verir; lezyon işaretlemesi olmadan nicel olarak doğrulanamaz.</li>
+      </ul>
+    </div>
+    <div>
+      <div class="kicker">Sonuç</div>
+      <h2>Özet</h2>
+      <ul class="clean" id="summary"></ul>
+    </div>
+  </div>
+</section>
+</main>
+
+<div id="tip" role="tooltip"></div>
+
+<script>
+/* ===================== VERİ: sonuçlar değişince yalnızca burayı güncelleyin ===================== */
+const DATA = {
+  split: [
+    { name: "Eğitim",    normal: 1146, pneu: 3296, patients: 2431 },
+    { name: "Doğrulama", normal: 203,  pneu: 587,  patients: 430 },
+    { name: "Test",      normal: 234,  pneu: 390,  patients: 427 },
+  ],
+  selected: "resnet50",
+  models: [  // doğrulama seti, 07_karsilastirma
+    { id: "baseline",        name: "Baseline CNN",    thr: 0.19, acc: 0.9519, prec: 0.9583, rec: 0.9779, f1: 0.9680, auc: 0.9878, errors: 38, time: 38.5 },
+    { id: "resnet50",        name: "ResNet50",        thr: 0.45, acc: 0.9861, prec: 0.9915, rec: 0.9898, f1: 0.9906, auc: 0.9973, errors: 11, time: 9.4 },
+    { id: "densenet121",     name: "DenseNet121",     thr: 0.11, acc: 0.9759, prec: 0.9797, rec: 0.9881, f1: 0.9839, auc: 0.9974, errors: 19, time: 12.4 },
+    { id: "efficientnet_b0", name: "EfficientNet-B0", thr: 0.17, acc: 0.9810, prec: 0.9847, rec: 0.9898, f1: 0.9873, auc: 0.9963, errors: 15, time: 9.7 },
+  ],
+  valTotal: 790,
+  // alt gruplar: hata SAYILARI (normal: yanlış alarm, zatürre: kaçırma)
+  subgroups: {
+    n: { IM: 95, NORMAL2: 108, bacteria: 382, virus: 205 },
+    baseline:        { IM: 5, NORMAL2: 20, bacteria: 3, virus: 10 },
+    resnet50:        { IM: 0, NORMAL2: 5,  bacteria: 0, virus: 6 },
+    densenet121:     { IM: 0, NORMAL2: 12, bacteria: 1, virus: 6 },
+    efficientnet_b0: { IM: 0, NORMAL2: 9,  bacteria: 1, virus: 5 },
+  },
+  // Test seti sonuçları gelince doldurun, ör.:
+  // test: [{ id: "resnet50", name: "ResNet50", acc: 0.93, prec: 0.92, rec: 0.97, f1: 0.94, auc: 0.97 }, ...]
+  test: null,
+  // Ablasyon sonuçları gelince doldurun, ör.:
+  // ablation: [{ name: "Referans (hepsi açık)", f1: 0.991 }, { name: "Augmentation kapalı", f1: 0.985 }, ...]
+  ablation: [
+    { name: "Referans", f1: 0.9906 },
+    { name: "Augmentation kapalı", f1: 0.9932 },
+    { name: "Sınıf ağırlığı kapalı", f1: 0.9873 },
+    { name: "Öğrenme oranı 1e-3", f1: 0.9856 },
+    { name: "Öğrenme oranı 1e-5", f1: 0.9821 },
+  ],
+};
+/* ============================================================================================= */
+
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "style") e.style.cssText = v; else if (k === "html") e.innerHTML = v; else e.setAttribute(k, v);
+  }
+  kids.flat().forEach(k => e.append(k));
+  return e;
+};
+const fmt = (x, d = 3) => x.toLocaleString("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d });
+const int = x => x.toLocaleString("tr-TR");
+const pct = (x, d = 1) => "%" + fmt(x * 100, d);
+const byId = Object.fromEntries(DATA.models.map(m => [m.id, m]));
+
+/* ---------- tooltip ---------- */
+const tip = $("#tip");
+document.addEventListener("mousemove", e => {
+  const t = e.target.closest("[data-tip]");
+  if (!t) { tip.classList.remove("on"); return; }
+  tip.textContent = t.dataset.tip;
+  tip.classList.add("on");
+  const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8);
+  tip.style.left = x + "px"; tip.style.top = (e.clientY + 16) + "px";
+});
+
+/* ---------- ortak: eksen ve tablo görünümü ---------- */
+function axis(max, ticks, unit = "") {
+  const t = el("div", { class: "ticks" });
+  for (let i = 0; i <= ticks; i++) {
+    const v = max * i / ticks;
+    t.append(el("span", { style: `left:${100 * i / ticks}%` }, unit === "%" ? "%" + int(Math.round(v)) : int(Math.round(v))));
+  }
+  return el("div", { class: "axisrow" }, el("div"), t);
+}
+function tableView(head, rows) {
+  const t = el("table", {}, el("thead", {}, el("tr", {}, head.map(h => el("th", {}, h)))),
+    el("tbody", {}, rows.map(r => el("tr", {}, r.map(c => el("td", {}, c))))));
+  return el("details", { class: "tv" }, el("summary", {}, "Tablo görünümü"), el("div", { class: "tscroll" }, t));
+}
+function legend(items) {
+  return el("div", { class: "legend" }, items.map(([c, l]) => el("span", {}, el("i", { style: `background:var(${c})` }), l)));
+}
+// etiketi bar içine sığıyorsa içte bırak, sığmıyorsa kaldır (değer tooltip ve tabloda kalır)
+function fitLabels(root) {
+  root.querySelectorAll(".seg .in").forEach(s => { if (s.scrollWidth + 4 > s.parentElement.clientWidth) s.remove(); });
+}
+
+/* ---------- 1. veri bölünmesi: yığılmış yatay bar ---------- */
+function splitChart() {
+  const box = $("#chart-split");
+  const max = Math.max(...DATA.split.map(s => s.normal + s.pneu));
+  const scaleMax = 5000;
+  box.append(el("div", { class: "chart-title" }, "Kullanılan bölünme"), el("div", { class: "chart-sub" }, "Görüntü sayısı · hasta bazlı"),
+    legend([["--s1", "Normal"], ["--s2", "Zatürre"]]));
+  const g = el("div", { class: "hbar" });
+  for (const s of DATA.split) {
+    const tot = s.normal + s.pneu;
+    const tr = el("div", { class: "track" });
+    tr.append(
+      el("div", { class: "seg", style: `width:${100 * s.normal / scaleMax}%;background:var(--s1)`, "data-tip": `${s.name} · Normal: ${int(s.normal)} (${pct(s.normal / tot)})` }, el("span", { class: "in" }, int(s.normal))),
+      el("div", { class: "seg end", style: `width:${100 * s.pneu / scaleMax}%;background:var(--s2)`, "data-tip": `${s.name} · Zatürre: ${int(s.pneu)} (${pct(s.pneu / tot)})` }, el("span", { class: "in" }, int(s.pneu))),
+      el("span", { class: "tip-label num" }, int(tot)));
+    g.append(el("div", { class: "rl" }, s.name, el("small", {}, `${int(s.patients)} hasta`)), tr);
+  }
+  box.append(g, axis(scaleMax, 4));
+  box.append(tableView(["Bölüm", "Normal", "Zatürre", "Toplam", "Hasta"],
+    DATA.split.map(s => [s.name, int(s.normal), int(s.pneu), int(s.normal + s.pneu), int(s.patients)])));
+  fitLabels(box);
+}
+
+/* ---------- 2. sonuçlar ---------- */
+function stats() {
+  const m = byId[DATA.selected], b = byId.baseline;
+  const tiles = [
+    ["Seçilen model", m.name, `eşik ${fmt(m.thr, 2)}`],
+    ["Zatürre F1", fmt(m.f1), `baseline ${fmt(b.f1)}`],
+    ["Hatalı tahmin", `${m.errors} / ${int(DATA.valTotal)}`, `baseline ${b.errors}`],
+    ["Recall (zatürre)", fmt(m.rec), `kaçırılan zatürre oranı ${pct(1 - m.rec)}`],
+  ];
+  $("#stats").append(...tiles.map(([l, v, s]) => el("div", { class: "card stat" }, el("div", { class: "label" }, l), el("div", { class: "value" }, v), el("div", { class: "sub" }, s))));
+  $("#goal-f1").textContent = `Doğrulamada ${fmt(m.f1)} (${m.name})`;
+}
+function errorsChart() {
+  const box = $("#chart-errors");
+  const scaleMax = 40;
+  const rows = [...DATA.models].sort((a, b) => a.errors - b.errors);
+  box.append(el("div", { class: "chart-title" }, "Hatalı tahmin sayısı"), el("div", { class: "chart-sub" }, `${int(DATA.valTotal)} doğrulama görüntüsünde · az olan iyi`));
+  const g = el("div", { class: "hbar" });
+  for (const m of rows) {
+    const tr = el("div", { class: "track" },
+      el("div", { class: "seg end", style: `width:${100 * m.errors / scaleMax}%;background:var(--s1)`, "data-tip": `${m.name}: ${m.errors} hata · F1 ${fmt(m.f1)}` }),
+      el("span", { class: "tip-label num" }, String(m.errors)));
+    g.append(el("div", { class: "rl" }, m.name, m.id === DATA.selected ? el("small", {}, "seçilen") : ""), tr);
+  }
+  box.append(g, axis(scaleMax, 4));
+}
+function metricsTable() {
+  const head = ["Model", "Eşik", "Accuracy", "Precision", "Recall", "F1", "ROC-AUC", "Süre (dk)"];
+  const t = el("table", {}, el("thead", {}, el("tr", {}, head.map(h => el("th", {}, h)))));
+  const tb = el("tbody");
+  for (const m of DATA.models) {
+    tb.append(el("tr", { class: m.id === DATA.selected ? "hl" : "" },
+      [m.name, fmt(m.thr, 2), fmt(m.acc), fmt(m.prec), fmt(m.rec), fmt(m.f1), fmt(m.auc), fmt(m.time, 1)].map(c => el("td", {}, c))));
+  }
+  t.append(tb);
+  $("#table-metrics").append(t);
+}
+function testAndAblation() {
+  const tb = $("#test-block"), ab = $("#ablation-block");
+  if (DATA.test) {
+    const head = ["Model", "Accuracy", "Precision", "Recall", "F1", "ROC-AUC"];
+    tb.className = "card";
+    tb.append(el("div", { class: "chart-title" }, "Test seti (624 görüntü)"), el("div", { class: "chart-sub" }, "Tek seferde, model seçiminden sonra"),
+      el("div", { class: "tscroll" }, el("table", {}, el("thead", {}, el("tr", {}, head.map(h => el("th", {}, h)))),
+        el("tbody", {}, DATA.test.map(m => el("tr", { class: m.id === DATA.selected ? "hl" : "" },
+          [m.name, fmt(m.acc), fmt(m.prec), fmt(m.rec), fmt(m.f1), fmt(m.auc)].map(c => el("td", {}, c))))))));
+  } else {
+    tb.className = "placeholder";
+    tb.innerHTML = "<b>Test seti sonuçları</b><br>Model seçimi tamamlandıktan sonra dört model test setinde (624 görüntü) tek seferde değerlendirilecek.";
+  }
+  if (DATA.ablation) {
+    ab.className = "card";
+    ab.append(el("div", { class: "chart-title" }, "Ablasyon (ResNet50)"), el("div", { class: "chart-sub" }, "Her deneyde tek bir ayar değiştirildi"),
+      el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Deney"), el("th", {}, "Doğrulama F1"))),
+        el("tbody", {}, DATA.ablation.map(a => el("tr", {}, el("td", {}, a.name), el("td", {}, fmt(a.f1)))))));
+  } else {
+    ab.className = "placeholder";
+    ab.innerHTML = "<b>Ablasyon</b><br>ResNet50 üzerinde augmentation, sınıf ağırlığı ve öğrenme oranının etkisi (devam ediyor).";
+  }
+}
+
+/* ---------- 3. alt gruplar: gruplanmış yatay bar ---------- */
+function subgroupChart(id, title, sub, keys, labels) {
+  const box = $("#" + id), n = DATA.subgroups.n;
+  const rates = DATA.models.map(m => keys.map(k => DATA.subgroups[m.id][k] / n[k]));
+  const scaleMax = 0.20;
+  box.append(el("div", { class: "chart-title" }, title), el("div", { class: "chart-sub" }, sub), legend([["--s1", labels[0]], ["--s2", labels[1]]]));
+  const g = el("div", { class: "hbar" });
+  DATA.models.forEach((m, i) => {
+    const tr = el("div", { class: "track grouped" });
+    keys.forEach((k, j) => {
+      const cnt = DATA.subgroups[m.id][k], r = rates[i][j];
+      tr.append(el("div", { class: "bar-line" },
+        el("div", { class: "seg end", style: `width:${100 * Math.min(r, scaleMax) / scaleMax}%;background:var(${j ? "--s2" : "--s1"});${cnt ? "" : "min-width:0"}`, "data-tip": `${m.name} · ${labels[j]}: ${cnt} / ${n[k]} (${pct(r)})` }),
+        el("span", { class: "tip-label num", style: cnt ? "" : "margin-left:0" }, cnt ? pct(r) : "0")));
+    });
+    g.append(el("div", { class: "rl" }, m.name), tr);
+  });
+  box.append(g, axis(scaleMax * 100, 4, "%"));
+  box.append(tableView(["Model", ...labels.map(l => l + " (hata / n)")],
+    DATA.models.map(m => [m.name, ...keys.map(k => `${DATA.subgroups[m.id][k]} / ${n[k]}`)])));
+}
+
+/* ---------- özet ---------- */
+function summary() {
+  const m = byId[DATA.selected], b = byId.baseline;
+  const items = [
+    `Dört model aynı hasta bazlı doğrulama setinde karşılaştırıldı; ${m.name} ${int(DATA.valTotal)} görüntünün yalnızca ${m.errors}'inde hata yaptı (F1 ${fmt(m.f1)}).`,
+    `Transfer öğrenme, baseline'a göre hata sayısını ${b.errors}'den ${m.errors}'e indirdi.`,
+    "Hata analizi iki tutarlı zayıflık gösterdi: NORMAL2 kaynaklı yanlış alarmlar ve viral zatürre.",
+    "Grad-CAM, ResNet50'nin akciğer alanlarına baktığını; hiçbir modelin \"R\" işaretine dayanmadığını gösterdi.",
+  ];
+  $("#summary").append(...items.map(t => el("li", {}, t)));
+}
+
+/* ---------- eksik görseller ---------- */
+document.querySelectorAll("img[data-missing]").forEach(img => {
+  img.addEventListener("error", () => img.replaceWith(el("div", { class: "imgmissing" },
+    "Görsel bulunamadı: ", el("b", {}, img.dataset.missing), el("br"), "Drive'daki results klasöründen indirip bu adla kaydedin.")));
+});
+
+/* ---------- gezinme ---------- */
+const slides = [...document.querySelectorAll(".slide")];
+const dots = $("#dots");
+slides.forEach(s => dots.append(el("a", { href: "#" + s.id, title: s.dataset.title, "aria-label": s.dataset.title })));
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  [...dots.children].forEach((d, i) => d.classList.toggle("on", slides[i] === e.target));
+  history.replaceState(null, "", "#" + e.target.id);   // sayfa yenilenince aynı bölümde açılsın
+}), { threshold: 0.5 });
+slides.forEach(s => io.observe(s));
+addEventListener("load", () => {
+  const t = location.hash && document.getElementById(location.hash.slice(1));
+  if (t) { document.documentElement.style.scrollBehavior = "auto"; t.scrollIntoView(); document.documentElement.style.scrollBehavior = ""; }
+});
+function current() {
+  let best = 0;
+  slides.forEach((s, i) => { if (s.getBoundingClientRect().top <= innerHeight * 0.4) best = i; });
+  return best;
+}
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input, select, textarea")) return;
+  const next = ["ArrowDown", "ArrowRight", "PageDown", " "].includes(e.key);
+  const prev = ["ArrowUp", "ArrowLeft", "PageUp"].includes(e.key);
+  if (!next && !prev) return;
+  e.preventDefault();
+  const i = Math.max(0, Math.min(slides.length - 1, current() + (next ? 1 : -1)));
+  slides[i].scrollIntoView({ behavior: "smooth" });
+});
+
+/* ---------- tema ---------- */
+(function theme() {
+  const root = document.documentElement;
+  try { const t = localStorage.getItem("theme"); if (t) root.dataset.theme = t; } catch (e) {}
+  $("#theme").addEventListener("click", () => {
+    const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+    try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+  });
+})();
+
+/* ---------- canlı demo ---------- */
+const state = { models: [], busy: false };
+const result = $("#result");
+function showServerMsg(t) { const m = $("#server-msg"); m.hidden = false; m.textContent = t; }
+
+async function initDemo() {
+  try {
+    const r = await fetch("api/models");
+    state.models = await r.json();
+  } catch (e) {
+    showServerMsg("Sunucu çalışmıyor. Sayfayı sunum\\baslat.bat ile açın.");
+    $("#ex-wrap").hidden = true;
+    return;
+  }
+  const sel = $("#model");
+  if (!state.models.length) showServerMsg("Model dosyası bulunamadı. sunum/modeller/ klasörüne resnet50.pth koyun ve sunucuyu yeniden başlatın.");
+  state.models.forEach(m => sel.append(el("option", { value: m.name }, `${m.label} · eşik ${fmt(m.threshold, 2)}`)));
+  sel.addEventListener("change", () => state.last && run(state.last));
+  try {
+    const files = await (await fetch("api/examples")).json();
+    if (!files.length) $("#ex-wrap").hidden = true;
+    for (const f of files) {
+      const url = "ornekler/" + encodeURIComponent(f);
+      const b = el("button", { type: "button", title: f }, el("img", { src: url, alt: f, loading: "lazy" }));
+      b.addEventListener("click", async () => {
+        document.querySelectorAll(".examples button").forEach(x => x.classList.remove("sel"));
+        b.classList.add("sel");
+        const blob = await (await fetch(url)).blob();
+        run(await toDataURL(blob));
+      });
+      $("#examples").append(b);
+    }
+  } catch (e) { $("#ex-wrap").hidden = true; }
+}
+const toDataURL = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); });
+
+async function run(dataURL) {
+  if (!state.models.length || state.busy) return;
+  state.last = dataURL; state.busy = true;
+  result.innerHTML = '<div class="empty"><div><div class="spinner"></div>Model çalışıyor...</div></div>';
+  try {
+    const r = await fetch("api/predict", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ image: dataURL, model: $("#model").value }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "Bilinmeyen hata");
+    render(dataURL, d);
+  } catch (e) {
+    result.innerHTML = "";
+    result.append(el("div", { class: "err" }, e.message));
+  } finally { state.busy = false; }
+}
+
+function render(src, d) {
+  const pos = d.pred === "PNEUMONIA", label = (state.models.find(m => m.name === d.model) || {}).label || d.model;
+  const note = pos
+    ? "Isı haritasında kırmızı bölgeler, modelin zatürre kararına en çok katkı veren alanlardır."
+    : "Model belirgin bir zatürre bulgusu görmedi. Isı haritası her görüntüde kendi içinde ölçeklendiği için yine renkli görünür; buradaki kırmızı bölgeler yalnızca görüntüdeki en güçlü (ama zayıf) sinyali gösterir.";
+  result.innerHTML = "";
+  result.append(
+    el("div", { class: "imgs" },
+      el("div", {}, "Röntgen", el("img", { src, alt: "Yüklenen röntgen" })),
+      el("div", {}, "Grad-CAM (zatürre sınıfı)", el("img", { src: d.overlay, alt: "Grad-CAM ısı haritası" }))),
+    el("div", { class: "verdict " + (pos ? "pos" : "neg") }, el("span", { class: "ic", "aria-hidden": "true" }, pos ? "!" : "✓"), pos ? "Zatürre" : "Normal"),
+    el("div", { class: "muted num" }, `Zatürre olasılığı ${pct(d.p_pneumonia)} · eşik ${pct(d.threshold, 0)}`),
+    el("div", { class: "meter" },
+      el("div", { class: "fill", style: `width:${100 * d.p_pneumonia}%` }),
+      el("div", { class: "thr", style: `left:${100 * d.threshold}%` }, el("span", {}, `eşik ${pct(d.threshold, 0)}`))),
+    el("div", { class: "meter-scale" }, el("span", {}, "%0"), el("span", {}, "%100")),
+    el("p", { class: "note" }, note),
+    el("div", { class: "muted", style: "font-size:.8rem" }, `${label} · ${d.ms} ms · bu bilgisayarda`));
+}
+
+const drop = $("#drop"), file = $("#file");
+drop.addEventListener("click", () => file.click());
+drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); file.click(); } });
+file.addEventListener("change", async () => { if (file.files[0]) run(await toDataURL(file.files[0])); file.value = ""; });
+["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", async e => { const f = e.dataTransfer.files[0]; if (f) run(await toDataURL(f)); });
+
+/* ---------- başlat ---------- */
+splitChart(); stats(); errorsChart(); metricsTable(); testAndAblation();
+subgroupChart("chart-fp", "Yanlış alarm oranı (normal görüntüler)", "Dosya adı önekine göre iki grup", ["IM", "NORMAL2"], ["IM", "NORMAL2"]);
+subgroupChart("chart-fn", "Kaçırılan zatürre oranı", "Zatürre türüne göre", ["bacteria", "virus"], ["Bakteriyel", "Viral"]);
+summary(); initDemo();
+</script>
+</body>
+</html>

@@ -231,3 +231,9 @@ data/
 
 # Kaggle API anahtarı (kesinlikle paylaşılmamalı)
 kaggle.json
+
+# Sunum: model dosyalari ve ornek rontgenler depoya yuklenmez
+sunum/modeller/*
+sunum/ornekler/*
+!sunum/modeller/.gitkeep
+!sunum/ornekler/.gitkeep
