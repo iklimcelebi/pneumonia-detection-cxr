@@ -1,6 +1,6 @@
 # Rapor bölümleri: Beyza (taslak)
 
-> **Kullanım:** Bu metin rapora kopyalanacak taslaktır. Rapor yapısı İklim'in taslağıyla aynıdır (`docs/rapor_iklim.md`): 3 Veri Seti (Beyza) · 4 Yöntem (Beyza) · 5.4 Ablasyon sonuçları (Beyza). `[Şekil: dosya]` ile işaretli görseller Drive'daki `pneumonia/results/` klasöründedir. `[01: ...]` ile işaretli yerler `01_veri_analizi` notebook'unun alt grup bölümü çalıştırıldıktan sonra doldurulacaktır.
+> **Kullanım:** Bu metin rapora kopyalanacak taslaktır. Rapor yapısı İklim'in taslağıyla aynıdır (`docs/rapor_iklim.md`): 3 Veri Seti (Beyza) · 4 Yöntem (Beyza) · 5.4 Ablasyon sonuçları (Beyza). `[Şekil: dosya]` ile işaretli görseller Drive'daki `pneumonia/results/` klasöründedir.
 
 ---
 
@@ -52,9 +52,31 @@ Eğitim ve doğrulama setlerinde ortak hasta bulunmadığı programla doğrulanm
 
 Dosya adları, normal görüntülerin iki gruptan oluştuğunu göstermektedir: `IM-` önekiyle başlayanlar ve `NORMAL2-IM-` önekiyle başlayanlar. Veri seti tek bir merkezden derlenmiş olarak tanımlansa da bu önek ayrımı, normal görüntülerin farklı zamanlarda veya farklı kaynaklardan derlenerek veri setine eklenmiş olabileceğini düşündürmektedir.
 
-**Tablo 3.3:** Alt grupların kümelere göre dağılımı. `[01: subgroup_distribution.csv tablosu buraya gelecek — her kümede IM / NORMAL2 ve bakteriyel / viral sayıları ve oranları]`
+**Tablo 3.3:** Alt grupların kümelere göre dağılımı (parantez içinde: o kümedeki sınıfın yüzde kaçı bu alt gruptan).
 
-`[01: subgroup_image_properties.csv — IM ve NORMAL2 görüntülerinin ortanca boyutu, RGB oranı ve ortalama parlaklığı. Fark varsa: "NORMAL2 görüntüleri ... bakımından IM görüntülerinden farklıdır; model bu farkı sınıf bilgisi yerine kullanabilir." Fark yoksa: "İki grup bu temel özellikler bakımından benzerdir; yanlılığın nedeni görüntü içeriğindeki daha ince farklar olabilir."]`
+| Sınıf | Alt grup | Eğitim | Doğrulama | Test | Hasta sayısı |
+|---|---|---|---|---|---|
+| Normal | `IM` | 502 (%43,8) | 95 (%46,8) | 69 (%29,5) | 583 |
+| Normal | `NORMAL2` | 644 (%56,2) | 108 (%53,2) | 165 (%70,5) | 861 |
+| Zatürre | Bakteriyel | 2.156 (%65,4) | 382 (%65,1) | 242 (%62,1) | 1.437 |
+| Zatürre | Viral | 1.140 (%34,6) | 205 (%34,9) | 148 (%37,9) | 1.216 |
+
+Zatürre hastalarının bir kısmının hem bakteriyel hem viral olarak işaretlenmiş görüntüsü bulunduğundan iki zatürre alt grubunun hasta sayılarının toplamı (2.653), zatürre sınıfındaki farklı hasta sayısından (1.674) fazladır.
+
+Hasta bazlı bölünme sınıf oranlarını koruduğu için alt grup oranları eğitim ve doğrulama setlerinde birbirine çok yakındır. Hazır test klasöründe ise durum farklıdır: normal görüntülerin %70,5'i `NORMAL2` grubundandır (eğitimde %56,2). Bölüm 5.5'te gösterildiği gibi doğrulama setindeki yanlış alarmların neredeyse tamamı bu gruptan geldiğinden, **test setinde yanlış alarm oranının doğrulamaya göre daha yüksek, precision değerinin ise daha düşük olması beklenebilir.** Bu beklenti test seti çalıştırılmadan önce, doğrulama sonuçlarına dayanarak yazılmıştır.
+
+**Tablo 3.4:** Alt grupların temel görüntü özellikleri (her alt gruptan rastgele 150 görüntü).
+
+| Alt grup | Ortanca genişlik | Ortanca yükseklik | En-boy oranı | RGB kaydedilmiş | Ortalama parlaklık (0-255) |
+|---|---|---|---|---|---|
+| Normal: `IM` | 1.680 | 1.368 | 1,23 | %0 | 122,5 |
+| Normal: `NORMAL2` | 1.682 | 1.364 | 1,23 | %0 | 123,1 |
+| Zatürre: bakteriyel | 1.136 | 768 | 1,48 | %1 | 118,3 |
+| Zatürre: viral | 1.200 | 820 | 1,46 | %11 | 126,2 |
+
+İki normal alt grubu boyut, renk modu ve parlaklık bakımından neredeyse aynıdır. Dolayısıyla modelin `NORMAL2` görüntülerinde daha sık yanlış alarm vermesi bu temel özelliklerle açıklanamaz; yanlılığın nedeni görüntü içeriğindeki daha ince farklar (çekim tekniği, hasta yaşı, cihaz ayarları gibi) olabilir.
+
+Tablo 3.4 ayrıca beklenmedik bir **sınıflar arası fark** ortaya koymaktadır: normal görüntüler zatürre görüntülerinden belirgin biçimde büyüktür ve en-boy oranları farklıdır (yaklaşık 1,23'e karşı 1,47). Görüntüler en-boy oranı korunmadan 224 × 224 piksele getirildiğinden (Bölüm 4.1), zatürre röntgenleri yatay yönde normallerden daha fazla sıkıştırılmaktadır. Model, hastalık bulguları yerine bu geometrik farkı kısmen bir kestirme olarak kullanıyor olabilir. Bu çalışmada bu olasılık ayrıca test edilmemiştir; görüntülerin en-boy oranı korunarak (kenarlara dolgu eklenerek) boyutlandırılması ileride denenmesi gereken bir iyileştirmedir.
 
 Bu ayrım model hataları açısından önemlidir: Bölüm 5.5'te gösterildiği gibi modellerin normal görüntülerdeki yanlış alarmları neredeyse tamamen `NORMAL2` grubundan gelmektedir ve bu durum farklı mimarilerde tekrarlanmaktadır. Bu, sorunun modelden değil veriden kaynaklandığına işaret eder. Benzer bir kaynak yanlılığı, farklı hastanelerden derlenen röntgenlerle eğitilen modellerin hastaneyi tanıyabildiğini gösteren Zech ve ark. (2018) tarafından da raporlanmıştır.
 
