@@ -6,7 +6,7 @@
 
 ## Özet
 
-Bu çalışmada göğüs röntgenlerini normal ve zatürre olarak sınıflandıran, kararını Grad-CAM ısı haritalarıyla açıklayan bir derin öğrenme sistemi geliştirilmiştir. 1-5 yaş arası çocuklara ait 5.856 röntgenden oluşan açık veri seti kullanılmış, doğrulama seti hasta numarasına göre ayrılmıştır. Sıfırdan eğitilen bir evrişimli sinir ağı ile ImageNet üzerinde ön-eğitilmiş ResNet50, DenseNet121 ve EfficientNet-B0 karşılaştırılmıştır. Doğrulama setinde en iyi sonucu veren ResNet50 (F1 0,991) final model olarak seçilmiş ve test setinde 0,935 F1 (%95 GA 0,913-0,953) ve 0,982 ROC-AUC elde etmiştir. Model 390 zatürre görüntüsünün 388'ini yakalamış, ancak 234 normal görüntünün 52'sinde yanlış alarm vermiştir. Yanlış alarmlar hem doğrulama hem test setinde belirli bir normal görüntü grubunda yoğunlaşmıştır. Sonuçlar, transfer öğrenmenin bu görevde etkili olduğunu, buna karşılık doğrulamadaki yüksek başarının ayrı bir test setine tam olarak taşınmadığını göstermektedir.
+Bu çalışmada göğüs röntgenlerini normal ve zatürre olarak sınıflandıran, kararını Grad-CAM ısı haritalarıyla açıklayan bir derin öğrenme sistemi geliştirilmiştir. 1-5 yaş arası çocuklara ait 5.856 röntgenden oluşan açık veri seti kullanılmış, doğrulama seti hasta numarasına göre ayrılmıştır. Sıfırdan eğitilen bir evrişimli sinir ağı ile ImageNet üzerinde ön-eğitilmiş ResNet50, DenseNet121 ve EfficientNet-B0 karşılaştırılmıştır. Doğrulama setinde en iyi sonucu veren ResNet50 (F1 0,991) final model olarak seçilmiş ve test setinde 0,935 F1 (%95 GA 0,913-0,953) ve 0,982 ROC-AUC elde etmiştir. Model 390 zatürre görüntüsünün 388'ini yakalamış, ancak 234 normal görüntünün 52'sinde yanlış alarm vermiştir. Yanlış alarmlar hem doğrulama hem test setinde veri setindeki NORMAL2 önekli normal görüntülerde yoğunlaşmıştır. Sistem, tahmini ve ısı haritasını gösteren bir web arayüzüyle birlikte sunulmuştur. Sonuçlar, transfer öğrenmenin bu görevde etkili olduğunu, buna karşılık doğrulamadaki yüksek başarının ayrı bir test setine tam olarak taşınmadığını göstermektedir.
 
 ## 1. Giriş
 
@@ -30,11 +30,13 @@ Bu projenin amacı, göğüs röntgenlerini normal ve zatürre olarak sınıflan
 Bu çalışmada dört model aynı veri bölünmesi ve aynı eğitim koduyla karşılaştırılmış, final model olarak seçilen ResNet50 test setinde 0,935 F1 ile hedeflenen 0,90 değerini aşmıştır. Başta sorulan sorulara verilen yanıtlar şöyledir:
 
 1. **Transfer öğrenme belirgin katkı sağlamıştır.** ResNet50, baseline modele göre hata sayısını doğrulama setinde 38'den 11'e, test setinde 83'ten 54'e indirmiştir.
-2. **En belirleyici eğitim ayarı öğrenme oranıdır.** Sınıf ağırlığının kaldırılması yanlış alarmları artırmış, veri çoğaltmanın doğrulama setinde belirgin bir faydası görülmemiştir. Bu iki ayara ilişkin farklar küçüktür ve tekrarlı deneylerle doğrulanmalıdır.
-3. **Hatalar rastgele dağılmamaktadır.** Yanlış alarmlar hem doğrulama hem test setinde NORMAL2 grubunda daha sıktır. İncelenen örneklerde ResNet50'nin ısı haritaları akciğer alanlarında yoğunlaşmış, hiçbir modelde "R" işaretine odaklanma görülmemiştir.
+2. **Ablasyonda en büyük etki öğrenme oranında görülmüştür.** Varsayılan değerden (1e-4) iki yönde sapmak da F1'i düşürmüştür. Sınıf ağırlığının kaldırılması yanlış alarmları artırmış, veri çoğaltmanın doğrulama setinde belirgin bir faydası görülmemiştir. Tüm farklar küçüktür ve tek seed ile ölçülmüştür; tekrarlı deneylerle doğrulanmalıdır.
+3. **Hatalar rastgele dağılmamaktadır.** Yanlış alarmlar hem doğrulama hem test setinde NORMAL2 grubunda daha sıktır. İncelenen örneklerde ResNet50'nin ısı haritaları akciğer alanlarında yoğunlaşmış, hiçbir modelde "R" işaretine odaklanma görülmemiştir. EfficientNet-B0 ise benzer F1'e rağmen dikkatini sık sık akciğer dışına yöneltmiştir.
 4. **Doğrulama başarısı test setinde tam olarak korunmamıştır.** Zatürreyi yakalama oranı yüksek kalmış (0,995), ancak normal görüntülerdeki yanlış alarm oranı %2,5'ten %22,2'ye çıkmıştır.
 
-Son bulgu, tek bir veri setinde elde edilen yüksek doğrulama değerlerinin gerçek kullanım başarısı olarak yorumlanmaması gerektiğini göstermektedir. Sistem bu hâliyle klinik kullanıma uygun değildir; eğitim amaçlı bir prototiptir.
+Sistem, röntgen yükleyip tahmini ve ısı haritasını gösteren bir web arayüzüyle (PnömoNet) birlikte sunulmuştur.
+
+Test setindeki düşüş, tek bir veri setinde elde edilen yüksek doğrulama değerlerinin gerçek kullanım başarısı olarak yorumlanmaması gerektiğini göstermektedir. Sistem bu hâliyle klinik kullanıma uygun değildir; eğitim amaçlı bir prototiptir.
 
 **Gelecek çalışmalar.** Öncelikli adımlar şunlardır:
 

@@ -187,6 +187,10 @@ Eğitim ayarlarının sonuca katkısını ölçmek için, doğrulama setinde en 
 
 Ablasyon deneyleri model seçmek için değil, her ayarın katkısını ölçmek için yapılmıştır. Test setinde kullanılacak model, ablasyon sonuçları görülmeden önce referans ResNet50 olarak belirlenmiştir. Sonuçlar Bölüm 5.4'te verilmiştir.
 
+### 4.7 Web arayüzü
+
+Final model, PnömoNet adlı bir web arayüzü üzerinden kullanılabilir hâle getirilmiştir. Arayüz iki parçadan oluşur: HTML, CSS ve JavaScript ile yazılmış bir ön yüz ve modeli çalıştıran, FastAPI ile yazılmış bir sunucu. Kullanıcı bir röntgen yüklediğinde sunucu görüntüye Bölüm 4.1'deki ön işlemeyi uygular, ResNet50 ile zatürre olasılığını hesaplar ve doğrulamada seçilen eşiğe (0,45) göre kararını verir. Sayfada tahmin, karar eşiğiyle birlikte zatürre olasılığı ve röntgenin üzerine bindirilen Grad-CAM ısı haritası gösterilir; haritanın görünürlüğü ayarlanabilir. Arayüz hem Google Colab üzerinden geçici bir internet adresiyle hem de yerel bilgisayarda çalıştırılabilir.
+
 ---
 
 ### 5.4 Ablasyon sonuçları
