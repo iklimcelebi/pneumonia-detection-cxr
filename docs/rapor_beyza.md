@@ -65,6 +65,8 @@ Zatürre hastalarının bir kısmının hem bakteriyel hem viral olarak işaretl
 
 Hasta bazlı bölünme sınıf oranlarını koruduğu için alt grup oranları eğitim ve doğrulama setlerinde birbirine çok yakındır. Hazır test klasöründe ise durum farklıdır: normal görüntülerin %70,5'i `NORMAL2` grubundandır (eğitimde %56,2). Bölüm 5.5'te gösterildiği gibi doğrulama setindeki yanlış alarmların neredeyse tamamı bu gruptan geldiğinden, **test setinde yanlış alarm oranının doğrulamaya göre daha yüksek, precision değerinin ise daha düşük olması beklenebilir.** Bu beklenti test seti çalıştırılmadan önce, doğrulama sonuçlarına dayanarak yazılmıştır.
 
+*Test sonrası not:* Beklenti yön olarak doğrulanmıştır: ResNet50'nin testteki yanlış alarm oranı %22,2'dir (52/234), doğrulamada bu oran %2,5'ti (5/203). Ancak alt grup oranlarındaki fark bu artışın yalnızca küçük bir kısmını açıklamaktadır. Doğrulamadaki alt grup hata oranları (`NORMAL2`'de 5/108, `IM`'de 0/95) test setinin alt grup karışımına (165 `NORMAL2`, 69 `IM`) uygulandığında yaklaşık 8 yanlış alarm beklenir; gözlenen sayı ise 52'dir. Yani yanlış alarm oranı her iki alt grubun içinde de artmıştır. Bu durum, hazır test klasörünün eğitim ve doğrulama verisinden yalnızca alt grup oranlarıyla değil, daha genel bir dağılım farkıyla ayrıldığını düşündürmektedir (Bölüm 6).
+
 **Tablo 3.4:** Alt grupların temel görüntü özellikleri (her alt gruptan rastgele 150 görüntü).
 
 | Alt grup | Ortanca genişlik | Ortanca yükseklik | En-boy oranı | RGB kaydedilmiş | Ortalama parlaklık (0-255) |
